@@ -6,7 +6,6 @@ import com.google.auto.service.AutoService;
 import de.christianmahnke.iiif.fliiifenleger.ImageInfo;
 import tools.jackson.databind.JsonNode;
 import tools.jackson.databind.ObjectMapper;
-import lombok.NoArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -27,17 +26,50 @@ import java.util.HashMap;
 import java.util.Map;
 import java.io.Reader;
 
+/**
+ * {@link ImageSource} implementation that fetches tiles from a remote IIIF
+ * Image API service, configured with the URL of its info.json document.
+ * Region and size requests are served by the server; for Level 0 servers
+ * the full image is downloaded and cropped in memory.
+ */
 @AutoService(ImageSource.class)
-@NoArgsConstructor
 public class IiifImageSource extends AbstractImageSource implements ImageSource {
     private static final Logger log = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
     private static final String NAME = "iiif";
 
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    public IiifImageSource() {
+    }
+
+    /**
+     * The base URI of the image (the info.json identifier), used to build region requests.
+     */
     protected URI imageBaseUri;
+
+    /**
+     * The full image width in pixels, as reported by info.json.
+     */
     protected int width;
+
+    /**
+     * The full image height in pixels, as reported by info.json.
+     */
     protected int height;
+
+    /**
+     * The parsed info.json document of the image.
+     */
     protected JsonNode infoJson;
+
+    /**
+     * The IIIF compliance level of the server: {@code -1} while unknown,
+     * otherwise 0, 1, or 2.
+     */
     protected int apiLevel = -1; // -1: unknown, 0: level 0, etc.
+
+    /**
+     * The detected IIIF Image API version (v2 or v3).
+     */
     protected ImageInfo.IIIFVersion apiVersion;
 
     @Override
@@ -46,6 +78,11 @@ public class IiifImageSource extends AbstractImageSource implements ImageSource 
         loadImage();
     }
 
+    /**
+     * Fetches and parses the info.json document of the image.
+     *
+     * @throws ImageSourceException if the info.json cannot be loaded or parsed.
+     */
     protected void loadImage()throws ImageSourceException  {
 try {
             loadInfoJson();
@@ -55,6 +92,14 @@ try {
         }
     }
 
+    /**
+     * Fetches the info.json document from the configured URL and derives the
+     * image base URI, dimensions, API version and compliance level from it.
+     *
+     * @throws IOException if the document cannot be fetched or read.
+     * @throws URISyntaxException if the info.json identifier is not a valid URI.
+     * @throws ImageSourceException if the document is missing required fields.
+     */
     protected void loadInfoJson() throws IOException, URISyntaxException, ImageSourceException {
         log.debug("Fetching info.json from: {}", url);
         try (InputStream is = getInputStream(url);
@@ -115,6 +160,11 @@ try {
     public int getHeight() {
         return height;
     }
+    /**
+     * Ensures this source has been initialized by a previous {@link #load} call.
+     *
+     * @throws IllegalStateException if the image base URI has not been set.
+     */
     protected void ensureInitialized() {
         if (this.imageBaseUri == null) throw new IllegalStateException("IIIF Image Source not initialized. Call setUrl() first.");
     }
@@ -168,6 +218,18 @@ try {
         }
     }
 
+    /**
+     * Downloads the full image and crops and scales it in memory; used for
+     * Level 0 servers that do not support region requests.
+     *
+     * @param x The x coordinate of the upper-left corner of the region.
+     * @param y The y coordinate of the upper-left corner of the region.
+     * @param width The width of the region in pixels.
+     * @param height The height of the region in pixels.
+     * @param scale The factor by which the cropped image should be scaled down. A scale of 1 means no scaling.
+     * @return A new BufferedImage representing the cropped region.
+     * @throws ImageSourceException if the image cannot be fetched or processed.
+     */
     protected BufferedImage cropInMemory(int x, int y, int width, int height, double scale) throws ImageSourceException {
         log.warn("Performing in-memory crop for Level 0 IIIF source. This may be slow and memory-intensive.");
         // Level 0 only guarantees /full/full/0/default.jpg

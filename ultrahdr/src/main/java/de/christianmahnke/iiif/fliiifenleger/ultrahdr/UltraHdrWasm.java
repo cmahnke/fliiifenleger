@@ -88,7 +88,11 @@ public class UltraHdrWasm extends WasmModule {
 
     // ── Accessors ─────────────────────────────────────────────────────────────
 
-    /** Returns the {@link WasmMemory} helper bound to this module's memory. */
+    /**
+     * Returns the {@link WasmMemory} helper bound to this module's memory.
+     *
+     * @return The {@link WasmMemory} helper bound to this module.
+     */
     public WasmMemory memory() {
         return memory;
     }
@@ -121,6 +125,10 @@ public class UltraHdrWasm extends WasmModule {
     /**
      * {@code uhdr_decode(data_ptr, data_len, err_ptr, err_len) -> handle}
      *
+     * @param dataPtr Pointer into WASM linear memory holding the input JPEG bytes.
+     * @param dataLen Byte length of the input.
+     * @param errPtr  WASM address of the slot receiving the error-message pointer on failure.
+     * @param errLen  WASM address of the slot receiving the error-message byte length on failure.
      * @return Opaque decode handle, or {@code 0} on failure (check errPtr).
      */
     public int uhdrDecode(int dataPtr, int dataLen, int errPtr, int errLen) {
@@ -130,6 +138,11 @@ public class UltraHdrWasm extends WasmModule {
     /**
      * {@code uhdr_decode_primary(handle, out_len, err_ptr, err_len) -> ptr}
      *
+     * @param handle     Opaque decode handle from {@link #uhdrDecode}.
+     * @param outLenSlot WASM address of a {@code u32} slot; receives the byte
+     *                   length of the returned blob.
+     * @param errPtr     WASM address of the slot receiving the error-message pointer on failure.
+     * @param errLen     WASM address of the slot receiving the error-message byte length on failure.
      * @return Pointer to primary JPEG bytes (host must free), or {@code 0}.
      */
     public int uhdrDecodePrimary(int handle, int outLenSlot, int errPtr, int errLen) {
@@ -139,6 +152,11 @@ public class UltraHdrWasm extends WasmModule {
     /**
      * {@code uhdr_decode_gainmap(handle, out_len, err_ptr, err_len) -> ptr}
      *
+     * @param handle     Opaque decode handle from {@link #uhdrDecode}.
+     * @param outLenSlot WASM address of a {@code u32} slot; receives the byte
+     *                   length of the returned blob.
+     * @param errPtr     WASM address of the slot receiving the error-message pointer on failure.
+     * @param errLen     WASM address of the slot receiving the error-message byte length on failure.
      * @return Pointer to gain map JPEG bytes (host must free), or {@code 0}.
      */
     public int uhdrDecodeGainmap(int handle, int outLenSlot, int errPtr, int errLen) {
@@ -148,6 +166,11 @@ public class UltraHdrWasm extends WasmModule {
     /**
      * {@code uhdr_decode_metadata(handle, out_len, err_ptr, err_len) -> ptr}
      *
+     * @param handle     Opaque decode handle from {@link #uhdrDecode}.
+     * @param outLenSlot WASM address of a {@code u32} slot; receives the byte
+     *                   length of the returned blob.
+     * @param errPtr     WASM address of the slot receiving the error-message pointer on failure.
+     * @param errLen     WASM address of the slot receiving the error-message byte length on failure.
      * @return Pointer to metadata JSON bytes (host must free), or {@code 0}.
      */
     public int uhdrDecodeMetadata(int handle, int outLenSlot, int errPtr, int errLen) {
@@ -156,6 +179,9 @@ public class UltraHdrWasm extends WasmModule {
 
     /**
      * {@code uhdr_decode_free(handle)}
+     *
+     * @param handle Opaque decode handle from {@link #uhdrDecode}; {@code 0}
+     *               is ignored.
      */
     public void uhdrDecodeFree(int handle) {
         if (handle != 0) {
@@ -169,6 +195,18 @@ public class UltraHdrWasm extends WasmModule {
      * {@code uhdr_encode(primary…, gainmap…, metadata…, base_quality,
      *                    gainmap_quality, out_len, err_ptr, err_len) -> ptr}
      *
+     * @param primaryPtr     Pointer into WASM linear memory holding the primary (SDR) JPEG bytes.
+     * @param primaryLen     Byte length of the primary image.
+     * @param gainmapPtr     Pointer into WASM linear memory holding the gain map JPEG bytes.
+     * @param gainmapLen     Byte length of the gain map image.
+     * @param metadataPtr    Pointer into WASM linear memory holding the ISO 21496-1 metadata JSON bytes.
+     * @param metadataLen    Byte length of the metadata JSON.
+     * @param baseQuality    JPEG quality (1–100) for the primary image.
+     * @param gainmapQuality JPEG quality (1–100) for the gain map.
+     * @param outLenSlot     WASM address of a {@code u32} slot; receives the byte
+     *                       length of the returned JPEG.
+     * @param errPtr         WASM address of the slot receiving the error-message pointer on failure.
+     * @param errLen         WASM address of the slot receiving the error-message byte length on failure.
      * @return Pointer to UHDR JPEG bytes (host must free), or {@code 0}.
      */
     public int uhdrEncode(

@@ -25,12 +25,23 @@ import lombok.NoArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
+/**
+ * Default {@link ImageSource} implementation that loads a local image file
+ * via ImageIO from the configured URL and serves crops and metadata from it.
+ */
 @AutoService(ImageSource.class)
-@NoArgsConstructor
 public class DefaultImageSource extends AbstractImageSource implements ImageSource {
     private static final Logger log = LoggerFactory.getLogger(MethodHandles.lookup().lookupClass());
+
+    /**
+     * The loaded source image, or {@code null} until it has been loaded from the URL.
+     */
     protected BufferedImage image;
     private static final String NAME = "default";
+
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    public DefaultImageSource() {
+    }
 
     @Override
     public String getName() {
@@ -56,6 +67,11 @@ public class DefaultImageSource extends AbstractImageSource implements ImageSour
         loadImage();
     }
 
+    /**
+     * Loads the image from the configured URL into memory.
+     *
+     * @throws ImageSourceException if the URL has not been set or the image cannot be read.
+     */
     protected void loadImage()throws ImageSourceException  {
         if (this.url == null){
              throw new IllegalStateException("URL has not been set for DefaultImageSource.");

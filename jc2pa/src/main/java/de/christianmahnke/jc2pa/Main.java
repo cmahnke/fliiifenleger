@@ -37,9 +37,20 @@ import java.nio.file.Paths;
  */
 public class Main {
 
+    /** Default constructor. */
+    public Main() {
+    }
+
     private static final PrintStream OUT = System.out;
     private static final PrintStream ERR = System.err;
 
+    /**
+     * Command-line entry point; dispatches to the command implementations
+     * and exits with a non-zero status on error.
+     *
+     * @param args Command name and its arguments; see the class documentation
+     *             for the accepted usage forms.
+     */
     public static void main(String[] args) {
         if (args.length == 0) {
             printUsage();

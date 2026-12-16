@@ -36,34 +36,88 @@ public final class ManifestValidator {
     private ManifestValidator() {
     }
 
+    /**
+     * Validates a manifest file with automatic version detection.
+     *
+     * @param manifest The path of the manifest document to validate.
+     * @return The validation result.
+     * @throws IOException if the file cannot be read.
+     */
     public static ValidationResult validate(Path manifest) throws IOException {
         return validate(Files.readString(manifest), null, null);
     }
 
+    /**
+     * Validates a manifest file against an expected IIIF version.
+     *
+     * @param manifest The path of the manifest document to validate.
+     * @param expected The expected IIIF Presentation API version, or {@code null} for automatic detection.
+     * @return The validation result.
+     * @throws IOException if the file cannot be read.
+     */
     public static ValidationResult validate(Path manifest, ImageInfo.IIIFVersion expected) throws IOException {
         return validate(Files.readString(manifest), expected, null);
     }
 
+    /**
+     * Validates a manifest fetched from a URL with automatic version detection.
+     *
+     * @param manifest The URL of the manifest document to validate.
+     * @return The validation result.
+     * @throws IOException if the URL cannot be opened or read.
+     */
     public static ValidationResult validate(URL manifest) throws IOException {
         try (InputStream in = manifest.openStream()) {
             return validate(new String(in.readAllBytes(), StandardCharsets.UTF_8), null, manifest.toString());
         }
     }
 
+    /**
+     * Validates a manifest fetched from a URL against an expected IIIF version.
+     *
+     * @param manifest The URL of the manifest document to validate.
+     * @param expected The expected IIIF Presentation API version, or {@code null} for automatic detection.
+     * @return The validation result.
+     * @throws IOException if the URL cannot be opened or read.
+     */
     public static ValidationResult validate(URL manifest, ImageInfo.IIIFVersion expected) throws IOException {
         try (InputStream in = manifest.openStream()) {
             return validate(new String(in.readAllBytes(), StandardCharsets.UTF_8), expected, manifest.toString());
         }
     }
 
+    /**
+     * Validates a manifest document with automatic version detection.
+     *
+     * @param json The manifest document to validate.
+     * @return The validation result.
+     */
     public static ValidationResult validate(String json) {
         return validate(json, null, null);
     }
 
+    /**
+     * Validates a manifest document against an expected IIIF version.
+     *
+     * @param json The manifest document to validate.
+     * @param expected The expected IIIF Presentation API version, or {@code null} for automatic detection.
+     * @return The validation result.
+     */
     public static ValidationResult validate(String json, ImageInfo.IIIFVersion expected) {
         return validate(json, expected, null);
     }
 
+    /**
+     * Validates a manifest document: schema or structural checks for the
+     * effective version, context order, duplicate ids (V4), and — when a
+     * source URL is given for V3/V4 — a check that {@code id} matches the
+     * URL the manifest was retrieved from.
+     *
+     * @param json The manifest document to validate.
+     * @param expected The expected IIIF Presentation API version, or {@code null} to use the detected one.
+     * @param sourceUrl The URL the manifest was retrieved from, or {@code null} if unknown.
+     * @return The validation result, holding the detected version.
+     */
     public static ValidationResult validate(String json, ImageInfo.IIIFVersion expected, String sourceUrl) {
         List<String> errors = new ArrayList<>();
         JsonNode node;

@@ -17,10 +17,21 @@ public class C2paException extends WasmException {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Create an exception with the given error message.
+     *
+     * @param message The UTF-8 error string returned by the WASM function.
+     */
     public C2paException(String message) {
         super(message);
     }
 
+    /**
+     * Create an exception with the given error message and cause.
+     *
+     * @param message The UTF-8 error string returned by the WASM function.
+     * @param cause   The underlying cause, if any.
+     */
     public C2paException(String message, Throwable cause) {
         super(message, cause);
     }

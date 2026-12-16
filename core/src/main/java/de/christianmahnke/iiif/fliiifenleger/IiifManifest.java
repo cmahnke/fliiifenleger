@@ -12,47 +12,134 @@ import java.util.List;
 import java.util.Map;
 import java.util.Collection;
 
+/**
+ * Represents an IIIF Presentation manifest (API versions 2, 3 and 4) with its
+ * canvases, and supports serialization to and deserialization from JSON.
+ */
 public class IiifManifest {
 
+    /** Shared Jackson mapper used for all JSON operations. */
     protected static final ObjectMapper MAPPER = new ObjectMapper();
 
+    /** Context URI for IIIF Presentation API version 2 manifests. */
     public static final String V2_CONTEXT = "http://iiif.io/api/presentation/2/context.json";
+    /** Context URI for IIIF Presentation API version 3 manifests. */
     public static final String V3_CONTEXT = "http://iiif.io/api/presentation/3/context.json";
+    /** Context URI for IIIF Presentation API version 4 manifests. */
     public static final String V4_CONTEXT = "http://iiif.io/api/presentation/4/context.json";
 
     /** Legacy context emitted by earlier versions; still accepted on input. */
     protected static final String V3_LEGACY_CONTEXT = "https://www.w3.org/ns/iiif/presentation/3/context.json";
 
+    /** The IIIF Presentation API version of this manifest. */
     protected final ImageInfo.IIIFVersion version;
+    /** The base URI of the manifest, used as prefix for derived URIs. */
     protected String baseUri;
+    /** The label (title) of the manifest, may be {@code null}. */
     protected String label;
+    /** The description (summary) of the manifest, may be {@code null}. */
     protected String description;
+    /** The canvases (pages) of this manifest. */
     protected final List<CanvasRef> canvases = new ArrayList<>();
 
+    /**
+     * Creates a new manifest for the given IIIF version and base URI.
+     *
+     * @param version The IIIF Presentation API version of the manifest.
+     * @param baseUri The base URI of the manifest.
+     */
     public IiifManifest(ImageInfo.IIIFVersion version, String baseUri) {
         this.version = version;
         this.baseUri = baseUri;
     }
 
+    /**
+     * Creates a new manifest for the given IIIF version, base URI and label.
+     *
+     * @param version The IIIF Presentation API version of the manifest.
+     * @param baseUri The base URI of the manifest.
+     * @param label The label (title) of the manifest.
+     */
     public IiifManifest(ImageInfo.IIIFVersion version, String baseUri, String label) {
         this.version = version;
         this.baseUri = baseUri;
         this.label = label;
     }
 
+    /**
+     * Returns the IIIF Presentation API version of this manifest.
+     *
+     * @return The IIIF version.
+     */
     public ImageInfo.IIIFVersion getVersion() { return version; }
+
+    /**
+     * Returns the base URI of this manifest.
+     *
+     * @return The base URI.
+     */
     public String getBaseUri() { return baseUri; }
+
+    /**
+     * Sets the base URI of this manifest.
+     *
+     * @param baseUri The new base URI.
+     */
     public void setBaseUri(String baseUri) { this.baseUri = baseUri; }
+
+    /**
+     * Returns the label (title) of this manifest.
+     *
+     * @return The label, may be {@code null}.
+     */
     public String getLabel() { return label; }
+
+    /**
+     * Sets the label (title) of this manifest.
+     *
+     * @param label The new label.
+     */
     public void setLabel(String label) { this.label = label; }
+
+    /**
+     * Returns the description (summary) of this manifest.
+     *
+     * @return The description, may be {@code null}.
+     */
     public String getDescription() { return description; }
+
+    /**
+     * Sets the description (summary) of this manifest.
+     *
+     * @param description The new description.
+     */
     public void setDescription(String description) { this.description = description; }
+
+    /**
+     * Returns the canvases of this manifest.
+     *
+     * @return The modifiable list of canvases.
+     */
     public List<CanvasRef> getCanvases() { return canvases; }
 
+    /**
+     * Adds a new canvas to this manifest.
+     *
+     * @param canvasId The identifier of the canvas.
+     * @param label The label of the canvas, may be {@code null}.
+     * @param imageInfoId The URI of the image info service backing the canvas.
+     * @param width The width of the canvas in pixels.
+     * @param height The height of the canvas in pixels.
+     */
     public void addCanvas(String canvasId, String label, String imageInfoId, int width, int height) {
         canvases.add(new CanvasRef(canvasId, label, imageInfoId, width, height));
     }
 
+    /**
+     * Serializes this manifest to a JSON tree according to its IIIF version.
+     *
+     * @return The manifest as a {@link JsonNode}.
+     */
     public JsonNode toJson() {
         return switch (version) {
             case V2 -> buildV2();
@@ -61,6 +148,11 @@ public class IiifManifest {
         };
     }
 
+    /**
+     * Builds the JSON tree of a version 2 manifest.
+     *
+     * @return The manifest as an {@link ObjectNode}.
+     */
     protected ObjectNode buildV2() {
         ObjectNode manifest = MAPPER.createObjectNode();
         manifest.put("@context", V2_CONTEXT);
@@ -86,6 +178,12 @@ public class IiifManifest {
         return manifest;
     }
 
+    /**
+     * Builds the JSON tree of a single canvas of a version 2 manifest.
+     *
+     * @param canvas The canvas to serialize.
+     * @return The canvas as an {@link ObjectNode}.
+     */
     protected ObjectNode buildCanvasV2(CanvasRef canvas) {
         ObjectNode canvasNode = MAPPER.createObjectNode();
         canvasNode.put("@id", baseUri + "/canvas/" + canvas.id);
@@ -144,14 +242,30 @@ public class IiifManifest {
         return canvasNode;
     }
 
+    /**
+     * Builds the JSON tree of a version 3 manifest.
+     *
+     * @return The manifest as an {@link ObjectNode}.
+     */
     protected ObjectNode buildV3() {
         return buildPresentation(V3_CONTEXT);
     }
 
+    /**
+     * Builds the JSON tree of a version 4 manifest.
+     *
+     * @return The manifest as an {@link ObjectNode}.
+     */
     protected ObjectNode buildV4() {
         return buildPresentation(V4_CONTEXT);
     }
 
+    /**
+     * Builds the JSON tree of a version 3 or 4 manifest using the given context URI.
+     *
+     * @param context The {@code @context} URI to emit.
+     * @return The manifest as an {@link ObjectNode}.
+     */
     protected ObjectNode buildPresentation(String context) {
         ObjectNode manifest = MAPPER.createObjectNode();
         manifest.put("@context", context);
@@ -168,14 +282,32 @@ public class IiifManifest {
         return manifest;
     }
 
+    /**
+     * Builds the JSON tree of a single canvas of a version 3 manifest.
+     *
+     * @param canvas The canvas to serialize.
+     * @return The canvas as an {@link ObjectNode}.
+     */
     protected ObjectNode buildCanvasV3(CanvasRef canvas) {
         return buildCanvasPresentation(canvas);
     }
 
+    /**
+     * Builds the JSON tree of a single canvas of a version 4 manifest.
+     *
+     * @param canvas The canvas to serialize.
+     * @return The canvas as an {@link ObjectNode}.
+     */
     protected ObjectNode buildCanvasV4(CanvasRef canvas) {
         return buildCanvasPresentation(canvas);
     }
 
+    /**
+     * Builds the JSON tree of a single canvas of a version 3 or 4 manifest.
+     *
+     * @param canvas The canvas to serialize.
+     * @return The canvas as an {@link ObjectNode}.
+     */
     protected ObjectNode buildCanvasPresentation(CanvasRef canvas) {
         String canvasId = baseUri + "/canvas/" + canvas.id;
         ObjectNode canvasNode = MAPPER.createObjectNode();
@@ -238,12 +370,26 @@ public class IiifManifest {
         return canvasNode;
     }
 
+    /**
+     * Wraps a string into a language map with a single {@code en} entry, as
+     * used by Presentation API versions 3 and 4.
+     *
+     * @param value The string to wrap.
+     * @return The language map as an {@link ObjectNode}.
+     */
     protected static ObjectNode lngString(String value) {
         ObjectNode node = MAPPER.createObjectNode();
         node.set("en", MAPPER.createArrayNode().add(value));
         return node;
     }
 
+    /**
+     * Extracts a plain string from a JSON node, resolving language maps, objects
+     * and arrays to their first string value.
+     *
+     * @param node The node to read, may be {@code null}.
+     * @return The extracted string, or {@code null} if none could be found.
+     */
     protected static String textFromNode(JsonNode node) {
         if (node == null || node.isNull()) return null;
         if (node.isString()) return node.asString();
@@ -260,6 +406,13 @@ public class IiifManifest {
         return null;
     }
 
+    /**
+     * Parses a IIIF Presentation manifest from its JSON representation.
+     *
+     * @param json The manifest JSON document.
+     * @return The parsed manifest.
+     * @throws Exception if the JSON cannot be parsed.
+     */
     public static IiifManifest fromJson(String json) throws Exception {
         JsonNode node = MAPPER.readTree(json);
         ImageInfo.IIIFVersion version = detectVersion(node);
@@ -278,6 +431,13 @@ public class IiifManifest {
         return manifest;
     }
 
+    /**
+     * Detects the IIIF Presentation API version of a manifest JSON document from
+     * its {@code @context} or {@code type} property.
+     *
+     * @param node The parsed manifest JSON document.
+     * @return The detected IIIF version, defaulting to V2.
+     */
     public static ImageInfo.IIIFVersion detectVersion(JsonNode node) {
         JsonNode context = node.get("@context");
         if (context != null) {
@@ -298,6 +458,12 @@ public class IiifManifest {
         return ImageInfo.IIIFVersion.V2;
     }
 
+    /**
+     * Extracts the image identifier from a version 3 or 4 canvas node.
+     *
+     * @param canvasNode The canvas JSON node.
+     * @return The image identifier, or {@code null} if none could be found.
+     */
     protected static String extractImageId(JsonNode canvasNode) {
         JsonNode items = canvasNode.get("items");
         if (items == null || !items.isArray() || items.isEmpty()) return null;
@@ -319,6 +485,13 @@ public class IiifManifest {
         return null;
     }
 
+    /**
+     * Extracts the canvases from a manifest JSON document.
+     *
+     * @param node The parsed manifest JSON document.
+     * @param version The IIIF Presentation API version of the document.
+     * @return The list of extracted canvas references.
+     */
     protected static List<CanvasRef> extractCanvases(JsonNode node, ImageInfo.IIIFVersion version) {
         List<CanvasRef> refs = new ArrayList<>();
         if (version == ImageInfo.IIIFVersion.V2) {
@@ -367,6 +540,12 @@ public class IiifManifest {
         return refs;
     }
 
+    /**
+     * Extracts the {@code seeAlso} references from a canvas JSON node.
+     *
+     * @param canvasNode The canvas JSON node.
+     * @return The list of extracted references, possibly empty.
+     */
     protected static List<SeeAlsoRef> extractSeeAlso(JsonNode canvasNode) {
         List<SeeAlsoRef> seeAlsoRefs = new ArrayList<>();
         JsonNode seeAlsoNode = canvasNode.get("seeAlso");
@@ -387,6 +566,13 @@ public class IiifManifest {
     /**
      * Replaces all string values starting with oldBase with newBase in the JSON tree.
      * Returns the modified JSON as a pretty-printed string.
+     *
+     * @param json     The JSON document to process.
+     * @param oldBase  The base URI prefix to replace; string values not
+     *                 starting with it are left unchanged.
+     * @param newBase  The replacement base URI prefix.
+     * @return The modified JSON as a pretty-printed string.
+     * @throws Exception if the JSON cannot be parsed or serialized.
      */
     public static String replaceBaseUriInJson(String json, String oldBase, String newBase) throws Exception {
         JsonNode node = MAPPER.readTree(json);
@@ -394,6 +580,14 @@ public class IiifManifest {
         return MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(output);
     }
 
+    /**
+     * Recursively replaces the given base URI prefix in all string values of a JSON tree.
+     *
+     * @param node The node to process.
+     * @param oldBase The base URI prefix to replace.
+     * @param newBase The replacement base URI prefix.
+     * @return The processed node.
+     */
     protected static JsonNode replaceBaseUri(JsonNode node, String oldBase, String newBase) {
         if (node.isObject()) {
             ObjectNode result = MAPPER.createObjectNode();
@@ -418,25 +612,75 @@ public class IiifManifest {
         return node;
     }
 
+    /**
+     * Serializes a JSON node to a pretty-printed string.
+     *
+     * @param node The node to serialize.
+     * @return The pretty-printed JSON string.
+     * @throws Exception if the node cannot be serialized.
+     */
     public static String toPrettyJson(JsonNode node) throws Exception {
         return MAPPER.writerWithDefaultPrettyPrinter().writeValueAsString(node);
     }
 
+    /**
+     * Reference to a single canvas (page) of a manifest, holding its identifier,
+     * label, image info URI and dimensions.
+     */
     public static class CanvasRef {
+        /** The identifier of the canvas. */
         public final String id;
+        /** The label of the canvas, may be {@code null}. */
         public final String label;
+        /** The URI of the image info service backing the canvas, may be {@code null}. */
         public final String imageInfoId;
+        /** The width of the canvas in pixels. */
         public final int width;
+        /** The height of the canvas in pixels. */
         public final int height;
+        /** Additional metadata of the canvas, may be {@code null}. */
         public final Map<String, Object> metadata;
+        /** Additional resources related to the canvas. */
         public final List<SeeAlsoRef> seeAlso;
 
+        /**
+         * Creates a new canvas reference without metadata.
+         *
+         * @param id The identifier of the canvas.
+         * @param label The label of the canvas.
+         * @param imageInfoId The URI of the image info service backing the canvas.
+         * @param width The width of the canvas in pixels.
+         * @param height The height of the canvas in pixels.
+         */
         public CanvasRef(String id, String label, String imageInfoId, int width, int height) {
             this(id, label, imageInfoId, width, height, null, new ArrayList<>());
         }
+
+        /**
+         * Creates a new canvas reference without {@code seeAlso} references.
+         *
+         * @param id The identifier of the canvas.
+         * @param label The label of the canvas.
+         * @param imageInfoId The URI of the image info service backing the canvas.
+         * @param width The width of the canvas in pixels.
+         * @param height The height of the canvas in pixels.
+         * @param metadata Additional metadata, may be {@code null}.
+         */
         public CanvasRef(String id, String label, String imageInfoId, int width, int height, Map<String, Object> metadata) {
             this(id, label, imageInfoId, width, height, metadata, new ArrayList<>());
         }
+
+        /**
+         * Creates a new canvas reference.
+         *
+         * @param id The identifier of the canvas.
+         * @param label The label of the canvas.
+         * @param imageInfoId The URI of the image info service backing the canvas.
+         * @param width The width of the canvas in pixels.
+         * @param height The height of the canvas in pixels.
+         * @param metadata Additional metadata, may be {@code null}.
+         * @param seeAlso Additional related resources, may be {@code null}.
+         */
         public CanvasRef(String id, String label, String imageInfoId, int width, int height, Map<String, Object> metadata, List<SeeAlsoRef> seeAlso) {
             this.id = id;
             this.label = label;
@@ -447,17 +691,37 @@ public class IiifManifest {
             this.seeAlso = seeAlso != null ? seeAlso : new ArrayList<>();
         }
 
+        /**
+         * Adds a {@code seeAlso} reference to this canvas.
+         *
+         * @param ref The reference to add.
+         */
         public void addSeeAlso(SeeAlsoRef ref) {
             this.seeAlso.add(ref);
         }
     }
 
+    /**
+     * Reference to an additional resource related to a canvas.
+     */
     public static class SeeAlsoRef {
+        /** The URI of the referenced resource. */
         public final String id;
+        /** The type of the referenced resource, may be {@code null}. */
         public final String type;
+        /** The media type (format) of the referenced resource, may be {@code null}. */
         public final String format;
+        /** The profile of the referenced resource, may be {@code null}. */
         public final String profile;
 
+        /**
+         * Creates a new {@code seeAlso} reference.
+         *
+         * @param id The URI of the referenced resource.
+         * @param type The type of the referenced resource.
+         * @param format The media type of the referenced resource.
+         * @param profile The profile of the referenced resource.
+         */
         public SeeAlsoRef(String id, String type, String format, String profile) {
             this.id = id;
             this.type = type;

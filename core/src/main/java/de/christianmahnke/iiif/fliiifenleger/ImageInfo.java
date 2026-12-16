@@ -14,6 +14,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+/**
+ * Holds the IIIF Image API info data for a single image, including tile
+ * dimensions, scale factors and the sizes of the derived zoom level images.
+ */
 public class ImageInfo {
     @Getter
     private final ImageSource image;
@@ -30,6 +34,16 @@ public class ImageInfo {
     @Getter
     private final IIIFVersion version;
 
+    /**
+     * Creates a new image info record for the given image source.
+     *
+     * @param image The image source backing this info.
+     * @param tileWidth The tile width in pixels.
+     * @param tileHeight The tile height in pixels.
+     * @param zoomLevels The number of zoom levels, used to derive the scale factors.
+     * @param identifier The service identifier prefix.
+     * @param version The IIIF Image API version.
+     */
     public ImageInfo(ImageSource image, int tileWidth, int tileHeight, int zoomLevels, String identifier, IIIFVersion version) {
         this.image = image;
         this.tileWidth = tileWidth;
@@ -40,6 +54,12 @@ public class ImageInfo {
         this.version = version;
     }
 
+    /**
+     * Calculates the scale factors (powers of two) for the given number of zoom levels.
+     *
+     * @param zoomLevels The number of zoom levels.
+     * @return An unmodifiable list of scale factors.
+     */
     protected List<Integer> calculateScaleFactors(int zoomLevels) {
         List<Integer> factors = new ArrayList<>();
         for (int i = 0; i < zoomLevels; i++) {
@@ -63,6 +83,14 @@ public class ImageInfo {
         return (int) Math.ceil(Math.log(maxDim / tileSize) / Math.log(2)) + 1;
     }
 
+    /**
+     * Calculates the sizes of the derived images for each zoom level by halving
+     * the dimensions until they reach the tile size.
+     *
+     * @param width The full width of the image in pixels.
+     * @param height The full height of the image in pixels.
+     * @return An unmodifiable list of sizes, largest first.
+     */
     protected List<Size> calculateSizes(int width, int height) {
         List<Size> sizeList = new ArrayList<>();
         int currentWidth = width;
@@ -79,6 +107,13 @@ public class ImageInfo {
         return Collections.unmodifiableList(sizeList);
     }
 
+    /**
+     * Builds the IIIF Image API info.json content for this image.
+     *
+     * @return The info.json content as a map.
+     * @throws IllegalArgumentException if the IIIF version is {@link IIIFVersion#V4},
+     *         which has no Image API info.json.
+     */
     public Map<String, Object> toJson() {
         if (version == IIIFVersion.V4) {
             throw new IllegalArgumentException(
@@ -131,6 +166,12 @@ public class ImageInfo {
         return json;
     }
 
+    /**
+     * A width/height pair describing the size of a derived image.
+     *
+     * @param width The width in pixels.
+     * @param height The height in pixels.
+     */
     public record Size(int width, int height) {
 
         @Override
@@ -142,14 +183,25 @@ public class ImageInfo {
             }
         }
 
+    /**
+     * Tile definition of an info.json document, describing the tile dimensions
+     * and supported scale factors.
+     */
     @JsonInclude(JsonInclude.Include.NON_NULL)
     protected static class Tile {
+        /** The tile width in pixels. */
         @JsonProperty
         public int width;
+        /** The tile height in pixels, may be {@code null} if not reported. */
         @JsonProperty
         public Integer height;
+        /** The scale factors supported for this tile. */
         @JsonProperty
         public List<Integer> scaleFactors;
+
+        /** Default constructor. */
+        protected Tile() {
+        }
     }
 
     /**
@@ -158,8 +210,11 @@ public class ImageInfo {
      * the Image API generation and validation paths.
      */
     public enum IIIFVersion {
+        /** IIIF Image API version 2. */
         V2("2", "2.1.1"),
+        /** IIIF Image API version 3. */
         V3("3", "3.0.0"),
+        /** IIIF Presentation API version 4; has no Image API info.json. */
         V4("4", "4.0.0-draft");
 
         private final String shortName;
@@ -170,10 +225,20 @@ public class ImageInfo {
             this.exactVersion = exactVersion;
         }
 
+        /**
+         * Returns the short name of this version.
+         *
+         * @return The short version name.
+         */
         public String getShortName() {
             return shortName;
         }
 
+        /**
+         * Returns the exact version string of this version.
+         *
+         * @return The exact version string.
+         */
         public String getExactVersion() {
             return exactVersion;
         }

@@ -17,6 +17,10 @@ import java.util.List;
 @AutoService(Validator.class)
 public class CoreContextOrderValidator implements Validator {
 
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    public CoreContextOrderValidator() {
+    }
+
     @Override
     public String getName() {
         return "core-context";

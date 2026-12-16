@@ -22,6 +22,14 @@ import java.awt.image.DataBufferByte;
  * therefore a separate, explicit rendition ({@link #toBufferedImage},
  * clamp + sRGB) rather than a smuggled exotic raster — legacy consumers
  * can never silently misread HDR floats as SDR bytes.
+ *
+ * @param width     Frame width in pixels.
+ * @param height    Frame height in pixels.
+ * @param channels  Sample channels: 1 (grayscale), 3 (RGB), or 4 (straight-alpha RGBA).
+ * @param pixels    Interleaved {@code width * height * channels} 32-bit floats.
+ * @param transfer  Opto-electronic transfer function of the pixel values.
+ * @param primaries RGB primaries / gamut of the pixel values.
+ * @param gainmap   Optional ISO 21496-1 gain map; {@code null} when this frame carries none.
  */
 public record HdrFrame(int width, int height, int channels, float[] pixels,
                        TransferFunction transfer, Primaries primaries,
@@ -73,6 +81,14 @@ public record HdrFrame(int width, int height, int channels, float[] pixels,
         UNKNOWN
     }
 
+    /**
+     * Validates the frame: dimensions must be positive, channels must be
+     * 1, 3, or 4, the pixel buffer must hold exactly
+     * {@code width * height * channels} floats, and transfer and primaries
+     * must not be {@code null}.  The gain map may be {@code null}.
+     *
+     * @throws IllegalArgumentException if any constraint is violated.
+     */
     public HdrFrame {
         if (width <= 0 || height <= 0) {
             throw new IllegalArgumentException(
@@ -94,6 +110,13 @@ public record HdrFrame(int width, int height, int channels, float[] pixels,
 
     /**
      * Convenience constructor for frames without a gain map.
+     *
+     * @param width    Frame width in pixels.
+     * @param height   Frame height in pixels.
+     * @param channels Sample channels: 1, 3, or 4.
+     * @param pixels   Interleaved {@code width * height * channels} 32-bit floats.
+     * @param transfer Opto-electronic transfer function of the pixel values.
+     * @param primaries RGB primaries / gamut of the pixel values.
      */
     public HdrFrame(int width, int height, int channels, float[] pixels,
                     TransferFunction transfer, Primaries primaries) {
@@ -101,6 +124,8 @@ public record HdrFrame(int width, int height, int channels, float[] pixels,
     }
 
     /**
+     * Checks whether this frame carries a gain map.
+     *
      * @return {@code true} when this frame carries a gain map
      *         (e.g. split from an UltraHDR source).
      */
@@ -133,6 +158,12 @@ public record HdrFrame(int width, int height, int channels, float[] pixels,
     public record GainMap(int width, int height, int channels, float[] pixels,
                           String metadataJson) {
 
+        /**
+         * Validates the gain map: dimensions must be positive, channels must be
+         * 1 or 3, the pixel buffer must hold exactly
+         * {@code width * height * channels} floats, and the metadata JSON must
+         * not be {@code null}.
+         */
         public GainMap {
             if (width <= 0 || height <= 0) {
                 throw new IllegalArgumentException(
@@ -155,6 +186,13 @@ public record HdrFrame(int width, int height, int channels, float[] pixels,
          * Crops a region (gain-map coordinates), copying the samples: the
          * result never aliases this instance's buffer, so crops stay valid
          * while tiles encode concurrently.
+         *
+         * @param x The x coordinate of the upper-left corner of the region (gain-map coordinates).
+         * @param y The y coordinate of the upper-left corner of the region (gain-map coordinates).
+         * @param w The width of the region in gain-map pixels.
+         * @param h The height of the region in gain-map pixels.
+         * @return A new gain map holding only the cropped region's samples.
+         * @throws IllegalArgumentException if the region is out of bounds.
          */
         public GainMap crop(int x, int y, int w, int h) {
             if (x < 0 || y < 0 || w <= 0 || h <= 0 || x + w > width || y + h > height) {
@@ -173,6 +211,8 @@ public record HdrFrame(int width, int height, int channels, float[] pixels,
         /**
          * Renders the samples as an 8-bit image ({@code v * 255}, clamped)
          * for JPEG re-encoding by gain-map sinks.
+         *
+         * @return A new 8-bit {@link BufferedImage} of the gain map's own size.
          */
         public BufferedImage toBufferedImage() {
             return new HdrFrame(width, height, channels, pixels.clone(),
@@ -183,6 +223,10 @@ public record HdrFrame(int width, int height, int channels, float[] pixels,
          * Wraps a decoded gain-map image as float samples in [0, 1],
          * preserving channels: grayscale images yield 1 channel, anything
          * else 3 (RGB).
+         *
+         * @param image        The gain-map image; values are read via {@code getRGB}.
+         * @param metadataJson ISO 21496-1 metadata as JSON, carried over verbatim.
+         * @return A new gain map with the image's samples normalized to [0, 1].
          */
         public static GainMap fromBufferedImage(BufferedImage image, String metadataJson) {
             int w = image.getWidth();

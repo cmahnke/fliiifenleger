@@ -59,6 +59,9 @@ public final class HdrGainMapDeriver {
     /**
      * Derived gain map plus its ISO 21496-1 metadata JSON (camelCase, matching
      * the WASM codec's {@code MetadataJson} schema).
+     *
+     * @param gainMap      The derived gain map at its native (subsampled) resolution.
+     * @param metadataJson ISO 21496-1 gain map metadata JSON (camelCase).
      */
     public record Derivation(HdrFrame.GainMap gainMap, String metadataJson) {
     }

@@ -17,6 +17,9 @@ public final class ValidationSupport {
     }
 
     /**
+     * Returns the string value of a JSON node.
+     *
+     * @param node The node to read; may be {@code null}.
      * @return The string value of the node, or {@code null} when absent or
      *         not a string.
      */
@@ -25,6 +28,9 @@ public final class ValidationSupport {
     }
 
     /**
+     * Checks whether a string parses as an absolute URI.
+     *
+     * @param value The string to check; may be {@code null} or blank.
      * @return Whether the value parses as an absolute URI.
      */
     public static boolean isAbsoluteUri(String value) {
@@ -82,6 +88,10 @@ public final class ValidationSupport {
     }
 
     /**
+     * Searches a JSON tree for an object key.
+     *
+     * @param node The root of the tree to search; may be {@code null}.
+     * @param key The object key to look for.
      * @return Whether the document tree contains the key anywhere.
      */
     public static boolean findKey(JsonNode node, String key) {

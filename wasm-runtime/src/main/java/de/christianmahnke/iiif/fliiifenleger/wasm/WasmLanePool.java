@@ -36,9 +36,19 @@ public final class WasmLanePool<W extends AutoCloseable> implements AutoCloseabl
 
     private static final Logger log = LoggerFactory.getLogger(WasmLanePool.class);
 
-    /** Creates one lane instance; may throw when the module cannot load. */
+    /**
+     * Creates one lane instance; may throw when the module cannot load.
+     *
+     * @param <W> The WASM module wrapper type created by this factory.
+     */
     @FunctionalInterface
     public interface LaneFactory<W> {
+        /**
+         * Creates a new module instance for a lane.
+         *
+         * @return The newly created module instance.
+         * @throws IOException if the module cannot be loaded.
+         */
         W create() throws IOException;
     }
 
@@ -80,6 +90,9 @@ public final class WasmLanePool<W extends AutoCloseable> implements AutoCloseabl
     private volatile boolean closed = false;
 
     /**
+     * Creates a pool with the given number of lanes.  Lane instances are
+     * created lazily on first use of each lane.
+     *
      * @param threadNamePrefix Worker thread base name ({@code "<prefix>-<i>"},
      *                         or exactly {@code prefix} for a single lane).
      * @param parallelism      Number of lanes; must be at least 1.
@@ -103,7 +116,11 @@ public final class WasmLanePool<W extends AutoCloseable> implements AutoCloseabl
         this.lanes = Collections.unmodifiableList(built);
     }
 
-    /** @return The number of lanes. */
+    /**
+     * Returns the number of lanes in this pool.
+     *
+     * @return The number of lanes.
+     */
     public int laneCount() {
         return lanes.size();
     }
@@ -117,6 +134,9 @@ public final class WasmLanePool<W extends AutoCloseable> implements AutoCloseabl
      * Runs {@code task} on the next lane's thread with that lane's instance,
      * creating the instance on first use.
      *
+     * @param <T> The result type of the task.
+     * @param task The function to apply to the lane's module instance.
+     * @return A future completed with the task's result.
      * @throws IllegalStateException if the pool has been closed.
      */
     public <T> Future<T> submit(Function<W, T> task) {

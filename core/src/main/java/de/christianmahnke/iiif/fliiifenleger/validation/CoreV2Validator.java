@@ -17,6 +17,10 @@ import java.util.List;
 @AutoService(Validator.class)
 public class CoreV2Validator implements Validator {
 
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    public CoreV2Validator() {
+    }
+
     @Override
     public String getName() {
         return "core-v2";

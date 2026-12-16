@@ -43,7 +43,9 @@ import java.util.concurrent.ConcurrentHashMap;
  */
 public final class InfoJsonValidator {
 
+    /** The canonical IIIF Image API 2 context URI, used for version detection. */
     public static final String V2_CONTEXT = "http://iiif.io/api/image/2/context.json";
+    /** The canonical IIIF Image API 3 context URI, used for version detection. */
     public static final String V3_CONTEXT = "http://iiif.io/api/image/3/context.json";
 
     /**
@@ -67,36 +69,89 @@ public final class InfoJsonValidator {
     private InfoJsonValidator() {
     }
 
+    /**
+     * Loads all {@link Validator} implementations discovered via
+     * {@link java.util.ServiceLoader} into a registry keyed by name.
+     *
+     * @return The validator registry.
+     */
     protected static Map<String, Validator> loadValidators() {
         Map<String, Validator> validators = new ConcurrentHashMap<>();
         Validator.loadAll().forEach(validator -> validators.put(validator.getName(), validator));
         return validators;
     }
 
+    /**
+     * Validates an {@code info.json} file with automatic version detection.
+     *
+     * @param infoJson The path of the {@code info.json} document to validate.
+     * @return The validation result.
+     * @throws IOException if the file cannot be read.
+     */
     public static ValidationResult validate(Path infoJson) throws IOException {
         return validate(Files.readString(infoJson), null);
     }
 
+    /**
+     * Validates an {@code info.json} file against an expected IIIF version.
+     *
+     * @param infoJson The path of the {@code info.json} document to validate.
+     * @param expected The expected IIIF Image API version, or {@code null} for automatic detection.
+     * @return The validation result.
+     * @throws IOException if the file cannot be read.
+     */
     public static ValidationResult validate(Path infoJson, ImageInfo.IIIFVersion expected) throws IOException {
         return validate(Files.readString(infoJson), expected);
     }
 
+    /**
+     * Validates an {@code info.json} document fetched from a URL with automatic
+     * version detection.
+     *
+     * @param infoJson The URL of the {@code info.json} document to validate.
+     * @return The validation result.
+     * @throws IOException if the URL cannot be opened or read.
+     */
     public static ValidationResult validate(URL infoJson) throws IOException {
         try (InputStream in = infoJson.openStream()) {
             return validate(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8), null);
         }
     }
 
+    /**
+     * Validates an {@code info.json} document fetched from a URL against an
+     * expected IIIF version.
+     *
+     * @param infoJson The URL of the {@code info.json} document to validate.
+     * @param expected The expected IIIF Image API version, or {@code null} for automatic detection.
+     * @return The validation result.
+     * @throws IOException if the URL cannot be opened or read.
+     */
     public static ValidationResult validate(URL infoJson, ImageInfo.IIIFVersion expected) throws IOException {
         try (InputStream in = infoJson.openStream()) {
             return validate(new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8), expected);
         }
     }
 
+    /**
+     * Validates an {@code info.json} document with automatic version detection.
+     *
+     * @param json The {@code info.json} document to validate.
+     * @return The validation result.
+     */
     public static ValidationResult validate(String json) {
         return validate(json, null);
     }
 
+    /**
+     * Validates an {@code info.json} document against the schema of the
+     * effective IIIF version and runs the semantic checks of all discovered
+     * {@link Validator}s.
+     *
+     * @param json The {@code info.json} document to validate.
+     * @param expected The expected IIIF Image API version, or {@code null} to use the detected one.
+     * @return The validation result, holding the detected version.
+     */
     public static ValidationResult validate(String json, ImageInfo.IIIFVersion expected) {
         List<String> errors = new ArrayList<>();
         JsonNode node;
@@ -168,6 +223,7 @@ public final class InfoJsonValidator {
      * Detects the IIIF Image API major version from {@code @context} (and, as
      * a fallback, {@code @id} vs {@code id}/{@code type}).
      *
+     * @param node The parsed {@code info.json} document.
      * @return V2, V3, or {@code null} when undetectable.
      */
     public static ImageInfo.IIIFVersion detectVersion(JsonNode node) {
@@ -206,6 +262,13 @@ public final class InfoJsonValidator {
         return null;
     }
 
+    /**
+     * Returns the bundled JSON Schema for the given IIIF version.
+     *
+     * @param version The IIIF Image API version.
+     * @return The schema for that version.
+     * @throws IllegalArgumentException if the version has no Image API info.json schema (V4).
+     */
     protected static Schema schemaFor(ImageInfo.IIIFVersion version) {
         if (version == ImageInfo.IIIFVersion.V4) {
             throw new IllegalArgumentException(
@@ -214,6 +277,14 @@ public final class InfoJsonValidator {
         return version == ImageInfo.IIIFVersion.V3 ? V3_SCHEMA : V2_SCHEMA;
     }
 
+    /**
+     * Loads a bundled base schema from the classpath and composes it with the
+     * schema fragments of the given service extensions via {@code allOf}.
+     *
+     * @param baseResource The classpath resource holding the base schema.
+     * @param extensions The service extensions whose schema fragments are composed in, may be empty.
+     * @return The composed schema, or the base schema alone if there are no extensions.
+     */
     protected static Schema loadComposed(String baseResource,
                                        List<de.christianmahnke.iiif.fliiifenleger.sink.ServiceExtension> extensions) {
         JsonNode base;
@@ -240,6 +311,12 @@ public final class InfoJsonValidator {
         return registry.getSchema(composed);
     }
 
+    /**
+     * Returns the string value of a JSON node.
+     *
+     * @param node The node to read, may be {@code null}.
+     * @return The string value, or {@code null} if the node is {@code null} or not a string.
+     */
     protected static String textOrNull(JsonNode node) {
         return node != null && node.isString() ? node.asString() : null;
     }

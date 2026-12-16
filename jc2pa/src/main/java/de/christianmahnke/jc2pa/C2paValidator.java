@@ -24,6 +24,10 @@ import java.util.List;
 @AutoService(Validator.class)
 public class C2paValidator implements Validator {
 
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    public C2paValidator() {
+    }
+
     @Override
     public String getName() {
         return "c2pa";

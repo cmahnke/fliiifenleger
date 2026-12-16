@@ -31,8 +31,11 @@ public class IiifImageReassembler {
 
     private static final Logger log = LoggerFactory.getLogger(IiifImageReassembler.class);
 
+    /** The Image API endpoint URL tiles are fetched from. */
     protected final URL url;
+    /** The parsed info.json document, populated by {@link #load()}. */
     protected JsonNode infoJson;
+    /** Base URI of the image, derived from the info.json {@code @id}/{@code id}. */
     protected URI imageBaseUri;
 
     /**
@@ -47,6 +50,11 @@ public class IiifImageReassembler {
      */
     protected final AtomicInteger failedTiles = new AtomicInteger();
 
+    /**
+     * Creates a reassembler for the given Image API endpoint.
+     *
+     * @param url The Image API endpoint URL to fetch info.json and tiles from.
+     */
     public IiifImageReassembler(URL url) {
         this.url = url;
     }
@@ -243,14 +251,6 @@ public class IiifImageReassembler {
     }
 
     /**
-     * Saves the reassembled image to a file.
-     *
-     * @param image      The image to save.
-     * @param outputPath The path where the image will be saved.
-     * @param format     The image format (e.g., "jpg", "png").
-     * @throws IOException if the image cannot be saved.
-     */
-    /**
      * Returns the raw bytes of the tiles fetched by the last
      * {@link #reassemble(boolean)} call with C2PA collection enabled.
      *
@@ -261,6 +261,9 @@ public class IiifImageReassembler {
     }
 
     /**
+     * Returns the number of tiles that could not be fetched or decoded
+     * during the last reassembly.
+     *
      * @return The number of tiles that could not be fetched or decoded
      *         during the last {@link #reassemble(boolean)} call.
      */
@@ -268,6 +271,14 @@ public class IiifImageReassembler {
         return failedTiles.get();
     }
 
+    /**
+     * Saves the reassembled image to a file.
+     *
+     * @param image      The image to save.
+     * @param outputPath The path where the image will be saved.
+     * @param format     The image format (e.g., "jpg", "png").
+     * @throws IOException if the image cannot be saved.
+     */
     public void saveImage(BufferedImage image, Path outputPath, String format) throws IOException {
         log.debug("Writing reassembled image to: {}", outputPath);
         ImageIO.write(image, format, outputPath.toFile());

@@ -36,6 +36,12 @@ import java.util.Properties;
 import java.util.concurrent.Callable;
 
 
+/**
+ * CLI entry point for the Fliiifenleger static IIIF image tiler.
+ * Dispatches to the {@code generate}, {@code validate}, {@code manifest},
+ * {@code runtime} and {@code info} subcommands; running without a
+ * subcommand prints usage.
+ */
 @Command(name = "fliiifenleger",
         mixinStandardHelpOptions = true,
         versionProvider = Main.VersionProvider.class,
@@ -49,6 +55,11 @@ import java.util.concurrent.Callable;
                 Main.InfoCommand.class
         })
 public class Main implements Runnable {
+    /** Default constructor. */
+    public Main() {
+    }
+
+    /** Prints usage when no subcommand is given. */
     @Override
     public void run() {
         // This is executed if no subcommand is specified.
@@ -925,6 +936,15 @@ public class Main implements Runnable {
         }
     }
 
+    /**
+     * Executes the parsed command and exits with its return code.
+     *
+     * <p>Headless mode is pinned programmatically here (see comment below)
+     * because a {@code -Djava.awt.headless} build flag alone does not
+     * propagate to runtime defaults.
+     *
+     * @param args The raw command line arguments.
+     */
     public static void main(String[] args) {
         // This is a headless CLI: pin headless mode before any AWT class
         // loads.  Without it, macOS initializes AppKit on first Toolkit

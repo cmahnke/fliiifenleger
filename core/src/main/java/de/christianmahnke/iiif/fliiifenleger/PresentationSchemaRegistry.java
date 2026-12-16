@@ -20,6 +20,10 @@ import com.networknt.schema.SpecificationVersion;
  */
 public final class PresentationSchemaRegistry {
 
+    /**
+     * The {@code $id} prefix of the V4 Presentation API schemas, mapped to
+     * classpath resources at load time.
+     */
     public static final String V4_SCHEMA_ID_PREFIX = "https://iiif.io/api/presentation/4.0/schema";
 
     private static final String V3_SCHEMA_RESOURCE = "classpath:schema/presentation/iiif_3_0.json";
@@ -31,6 +35,13 @@ public final class PresentationSchemaRegistry {
     private PresentationSchemaRegistry() {
     }
 
+    /**
+     * Returns the JSON schema for the given Presentation API version.
+     *
+     * @param version The IIIF Presentation API version.
+     * @return The schema for V3 or V4.
+     * @throws IllegalArgumentException if no schema exists for the version.
+     */
     public static Schema schemaFor(ImageInfo.IIIFVersion version) {
         return switch (version) {
             case V3 -> V3_SCHEMA;

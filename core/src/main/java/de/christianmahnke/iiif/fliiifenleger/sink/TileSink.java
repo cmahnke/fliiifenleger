@@ -19,16 +19,25 @@ public interface TileSink {
      *
      * @param outputStream The destination stream for the tile.
      * @param image The image data to save.
+     * @param metadata Per-tile metadata: a copy of the source image metadata
+     *                 enriched by the {@code Tiler} with the tile's region in
+     *                 source coordinates ({@code iiif.region.*} keys) and, for
+     *                 sinks opting in via {@link #supportsHdr()}, HDR payload
+     *                 keys ({@code hdr.*}); may be {@code null}.
      * @throws TileSinkException if an error occurs during saving.
      */
     void saveTile(OutputStream outputStream, BufferedImage image, Map<String, Object> metadata) throws TileSinkException;
 
     /**
+     * Returns the file extension for the format this sink writes.
+     *
      * @return The file extension for the format this sink writes (e.g., "jpg", "png").
      */
     String getFormatExtension();
 
     /**
+     * Returns the unique name of this sink implementation.
+     *
      * @return The unique name for this sink implementation (e.g., "default", "jpeg").
      */
     String getName();
@@ -41,6 +50,8 @@ public interface TileSink {
     default void setOptions(Map<String, String> options) {}
 
     /**
+     * Returns a short human-readable description of this sink.
+     *
      * @return Short human-readable description of this sink (used by {@code info list-sinks}).
      */
     default String getDescription() {
@@ -101,20 +112,42 @@ public interface TileSink {
     record InfoExtension(java.util.List<String> contexts,
                          java.util.List<Map<String, Object>> services,
                          java.util.List<String> features) {
+        /**
+         * Creates a normalized extension, replacing {@code null} lists with
+         * empty ones and defensively copying the given lists.
+         */
         public InfoExtension {
             contexts = contexts == null ? java.util.List.of() : java.util.List.copyOf(contexts);
             services = services == null ? java.util.List.of() : java.util.List.copyOf(services);
             features = features == null ? java.util.List.of() : java.util.List.copyOf(features);
         }
 
+        /**
+         * Returns an extension that contributes nothing.
+         *
+         * @return An empty extension (all lists empty).
+         */
         public static InfoExtension empty() {
             return new InfoExtension(java.util.List.of(), java.util.List.of(), java.util.List.of());
         }
 
+        /**
+         * Returns whether this extension contributes nothing.
+         *
+         * @return {@code true} if all three lists are empty.
+         */
         public boolean isEmpty() {
             return contexts.isEmpty() && services.isEmpty() && features.isEmpty();
         }
 
+        /**
+         * Merges this extension with another one, concatenating the lists
+         * while preserving order and removing duplicates.
+         *
+         * @param other The extension to merge in; {@code null} or empty
+         *              extensions leave this instance unchanged.
+         * @return The merged extension.
+         */
         public InfoExtension mergedWith(InfoExtension other) {
             if (other == null || other.isEmpty()) {
                 return this;

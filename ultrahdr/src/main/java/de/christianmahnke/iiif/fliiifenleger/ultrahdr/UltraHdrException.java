@@ -14,10 +14,21 @@ public class UltraHdrException extends WasmException {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Creates an exception with the given detail message.
+     *
+     * @param message The detail message.
+     */
     public UltraHdrException(String message) {
         super(message);
     }
 
+    /**
+     * Creates an exception with the given detail message and cause.
+     *
+     * @param message The detail message.
+     * @param cause   The underlying cause.
+     */
     public UltraHdrException(String message, Throwable cause) {
         super(message, cause);
     }

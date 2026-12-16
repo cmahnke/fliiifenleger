@@ -16,6 +16,10 @@ public abstract class AbstractManipulatorImageSource extends AbstractImageSource
      */
     protected ImageSource baseSource;
 
+    /** Default constructor. */
+    public AbstractManipulatorImageSource() {
+    }
+
     /**
      * {@inheritDoc}
      * <p>

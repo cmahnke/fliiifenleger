@@ -12,6 +12,10 @@ import de.christianmahnke.iiif.fliiifenleger.sink.ServiceExtension;
 @AutoService(ServiceExtension.class)
 public class HdrServiceExtension implements ServiceExtension {
 
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    public HdrServiceExtension() {
+    }
+
     @Override
     public String profileUri() {
         return UltraHdrTileSink.HDR_PROFILE_URI;

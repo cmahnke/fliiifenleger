@@ -7,7 +7,6 @@ import de.christianmahnke.iiif.fliiifenleger.OptionDescriptor;
 import de.christianmahnke.iiif.fliiifenleger.Tiler;
 import tools.jackson.databind.ObjectMapper;
 import tools.jackson.dataformat.yaml.YAMLFactory;
-import lombok.NoArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -24,15 +23,29 @@ import java.util.List;
 import java.util.stream.Collectors;
 import java.util.Map;
 
+/**
+ * Composite {@link ImageSource} chaining a base source with zero or more
+ * {@link ManipulatorImageSource}s, configured either via legacy
+ * {@code source.N} options or a YAML config file. Accessor and crop methods
+ * operate on the final source in the chain.
+ */
 @AutoService(ImageSource.class)
-@NoArgsConstructor
 public class StackedImageSource implements ImageSource {
+
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    public StackedImageSource() {
+    }
+
     private static final Logger log = LoggerFactory.getLogger(StackedImageSource.class);
     private static final String NAME = "stacked";
 
+    /** The final source in the processing chain, set during configuration. */
     protected ImageSource finalSource;
+    /** Width of the composite image. */
     protected int totalWidth = 0;
+    /** Height of the composite image. */
     protected int totalHeight = 0;
+    /** The URL reported by {@link #getUrl()}; a virtual composite URL once configured. */
     protected URL url;
 
     @Override
@@ -102,6 +115,8 @@ public class StackedImageSource implements ImageSource {
     /**
      * Returns the final source in the processing chain.
      * This is package-private for testing purposes.
+     *
+     * @return The final source in the processing chain.
      */
     protected ImageSource getFinalSource() {
         return finalSource;
@@ -121,6 +136,14 @@ public class StackedImageSource implements ImageSource {
         }
     }
 
+    /**
+     * Builds the source chain from legacy {@code source.N} options: the
+     * first definition is the base source, following ones are manipulators.
+     *
+     * @param options The options containing {@code source.N} entries.
+     * @throws IllegalArgumentException if no {@code source.N} options are present.
+     * @throws RuntimeException if the source chain cannot be built.
+     */
     @SuppressWarnings("unchecked")
     protected void parseLegacyOptions(Map<String, String> options) {
         // Expecting options like 'source.0=default:/path/to/image1.jpg', 'source.1=jxl:/path/to/image2.jxl'
@@ -193,12 +216,27 @@ public class StackedImageSource implements ImageSource {
         }
     }
 
+    /**
+     * Wraps the current final source with the given manipulator definitions
+     * in order.
+     *
+     * @param manipulatorDefs The manipulator definitions ({@code type:key=value,...}).
+     * @throws Exception if a manipulator cannot be created.
+     */
     protected void chainManipulators(List<Map.Entry<String, String>> manipulatorDefs) throws Exception {
         for (Map.Entry<String, String> def : manipulatorDefs) {
             this.finalSource = createManipulatorFromString(def.getValue(), this.finalSource);
         }
     }
 
+    /**
+     * Creates a base source from a {@code type:/path/to/image} definition.
+     *
+     * @param sourceDef The source definition string.
+     * @param options Options passed to the source; may be {@code null}.
+     * @return The loaded base source.
+     * @throws Exception if the definition is invalid or the source cannot be created.
+     */
     protected ImageSource createSourceFromString(String sourceDef, Map<String, String> options) throws Exception {
         String[] parts = sourceDef.split(":", 2);
         if (parts.length != 2) {
@@ -207,6 +245,14 @@ public class StackedImageSource implements ImageSource {
         return createSource(parts[0], parts[1], options);
     }
 
+    /**
+     * Creates a base source from a YAML config entry with {@code type},
+     * {@code path} and optional {@code options}.
+     *
+     * @param config The source configuration entry.
+     * @return The loaded base source.
+     * @throws Exception if the source cannot be created.
+     */
     protected ImageSource createSourceFromConfig(Map<String, Object> config) throws Exception {
         String type = (String) config.get("type");
         String path = (String) config.get("path");
@@ -217,6 +263,16 @@ public class StackedImageSource implements ImageSource {
         return createSource(type, path, sourceOpts);
     }
 
+    /**
+     * Instantiates a registered source type, loads it from the given path
+     * and applies the given options.
+     *
+     * @param type The registered source type name.
+     * @param path The file path of the image to load.
+     * @param options Options passed to the source; may be {@code null}.
+     * @return The loaded source instance.
+     * @throws Exception if the type is unknown or the source cannot be created.
+     */
     protected ImageSource createSource(String type, String path, Map<String, String> options) throws Exception {
         ImageSource sourceTemplate = Tiler.SOURCE_REGISTRY.get(type);
         if (sourceTemplate == null) {
@@ -233,6 +289,15 @@ public class StackedImageSource implements ImageSource {
         return instance;
     }
 
+    /**
+     * Creates a manipulator from a {@code type} or {@code type:key=value,...}
+     * definition string.
+     *
+     * @param sourceDef The manipulator definition string.
+     * @param baseSource The source the manipulator wraps.
+     * @return The configured manipulator.
+     * @throws Exception if the manipulator cannot be created.
+     */
     protected ManipulatorImageSource createManipulatorFromString(String sourceDef, ImageSource baseSource) throws Exception {
         // Manipulators can be defined as just "type" or with options like "type:key1=value1,key2=value2".
         // The path part of a source definition is used for options here.
@@ -252,6 +317,15 @@ public class StackedImageSource implements ImageSource {
         return createManipulator(type, manipulatorOptions, baseSource);
     }
 
+    /**
+     * Creates a manipulator from a YAML config entry with {@code type} and
+     * optional {@code options}.
+     *
+     * @param config The manipulator configuration entry.
+     * @param baseSource The source the manipulator wraps.
+     * @return The configured manipulator.
+     * @throws Exception if the manipulator cannot be created.
+     */
     protected ManipulatorImageSource createManipulatorFromConfig(Map<String, Object> config, ImageSource baseSource) throws Exception {
         String type = (String) config.get("type");
         @SuppressWarnings("unchecked")
@@ -261,6 +335,16 @@ public class StackedImageSource implements ImageSource {
         return createManipulator(type, sourceOpts, baseSource);
     }
 
+    /**
+     * Instantiates a registered {@link ManipulatorImageSource} type, applies
+     * the given options and wraps it around the given base source.
+     *
+     * @param type The registered manipulator type name.
+     * @param options Options passed to the manipulator.
+     * @param baseSource The source the manipulator wraps.
+     * @return The configured manipulator.
+     * @throws Exception if the manipulator cannot be created.
+     */
     protected ManipulatorImageSource createManipulator(String type, Map<String, String> options, ImageSource baseSource) throws Exception {
         ImageSource sourceTemplate = Tiler.SOURCE_REGISTRY.get(type);
         if (sourceTemplate == null) throw new IllegalArgumentException("Unknown source type '" + type + "'");
@@ -272,6 +356,13 @@ public class StackedImageSource implements ImageSource {
         return instance;
     }
 
+    /**
+     * Finishes configuration: sets a virtual composite URL derived from the
+     * final source's path and calculates the overall dimensions.
+     *
+     * @throws MalformedURLException if the virtual URL cannot be created.
+     * @throws IllegalArgumentException if no source has been configured.
+     */
     protected void finalizeConfiguration() throws MalformedURLException {
         if (finalSource != null) {
             // Set a virtual URL for the stacked image, using the final source's path
@@ -284,6 +375,10 @@ public class StackedImageSource implements ImageSource {
         }
     }
     
+    /**
+     * Copies the final source's dimensions into {@link #totalWidth} and
+     * {@link #totalHeight}.
+     */
     protected void calculateDimensions() {
         if (finalSource == null) {
             totalWidth = 0;

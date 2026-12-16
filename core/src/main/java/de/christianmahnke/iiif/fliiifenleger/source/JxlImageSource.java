@@ -13,11 +13,19 @@ import java.net.URL;
 import java.util.Map;
 
 import com.google.auto.service.AutoService;
-import lombok.NoArgsConstructor;
 
-@NoArgsConstructor
+/**
+ * {@link ImageSource} for JPEG XL images, decoding via ImageIO with the
+ * {@code imageio-jxl} plugin registered on the classpath.
+ */
 @AutoService(ImageSource.class)
 public class JxlImageSource extends AbstractImageSource implements ImageSource {
+
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    public JxlImageSource() {
+    }
+
+    /** The decoded image, set by {@link #loadImage()}. */
     protected BufferedImage image;
     private static final String NAME = "jxl";
 
@@ -42,6 +50,13 @@ public class JxlImageSource extends AbstractImageSource implements ImageSource {
         return image.getHeight();
     }
 
+    /**
+     * Loads the image from the URL set by {@link #load}.
+     *
+     * @throws IllegalStateException if no URL has been set.
+     * @throws ImageSourceException if the image cannot be read (e.g. the
+     *         {@code imageio-jxl} plugin is missing).
+     */
      protected void loadImage() throws ImageSourceException  {
         if (this.url == null){
             throw new IllegalStateException("URL has not been set for JxlImageSource.");

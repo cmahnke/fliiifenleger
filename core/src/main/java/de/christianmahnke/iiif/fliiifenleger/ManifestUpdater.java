@@ -15,17 +15,33 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+/**
+ * Updates IIIF manifests by linking supplementary files (TEI transcriptions,
+ * MusicXML, MEI, …) from a folder to canvases as {@code seeAlso} entries.
+ * Files are matched to canvases by base name, case-insensitively.
+ */
 public class ManifestUpdater {
 
     private static final Logger log = LoggerFactory.getLogger(ManifestUpdater.class);
 
+    /** Media type for TEI XML files. */
     public static final String TEI_FORMAT = "application/tei+xml";
+    /** Profile URI advertised for TEI files. */
     public static final String TEI_PROFILE = "http://tei-c.org";
+    /** Media type for MusicXML files. */
     public static final String MUSICXML_FORMAT = "application/vnd.recordare.musicxml+xml";
+    /** Media type for compressed MusicXML ({@code .mxl}) files. */
     public static final String MUSICXML_COMPRESSED_FORMAT = "application/vnd.recordare.musicxml";
+    /** Media type for MEI files. */
     public static final String MEI_FORMAT = "application/vnd.mei+xml";
+    /** Fallback media type for unrecognized XML files. */
     public static final String GENERIC_XML_FORMAT = "application/xml";
+    /** Default {@code seeAlso} type for linked files. */
     public static final String DEFAULT_TYPE = "Dataset";
+
+    /** Default constructor. */
+    public ManifestUpdater() {
+    }
 
     /**
      * Update a manifest with TEI files from a folder.
@@ -35,6 +51,8 @@ public class ManifestUpdater {
      * @param teiFolder Path to folder containing TEI XML files
      * @param teiBaseUrl Base URL for TEI files (if null, uses manifest base URI)
      * @return Updated manifest JSON
+     * @throws Exception if the manifest cannot be parsed or the folder cannot
+     *                   be scanned
      */
     public static String updateWithTeiFiles(String manifestJson, Path teiFolder, String teiBaseUrl) throws Exception {
         return updateWithSeeAlsoFiles(manifestJson, teiFolder, null, teiBaseUrl, null, null, null);
@@ -54,6 +72,8 @@ public class ManifestUpdater {
      * @param profileOverride seeAlso profile (if null, per-format default is used;
      *                        empty string forces omission)
      * @return Updated manifest JSON
+     * @throws Exception if the manifest cannot be parsed, the folder cannot
+     *                   be scanned, or the result cannot be serialized
      */
     public static String updateWithSeeAlsoFiles(String manifestJson, Path folder, String globPattern,
                                                 String baseUrl, String formatOverride,

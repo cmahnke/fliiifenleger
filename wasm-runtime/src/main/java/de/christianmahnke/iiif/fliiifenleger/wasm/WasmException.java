@@ -16,10 +16,21 @@ public class WasmException extends RuntimeException {
 
     private static final long serialVersionUID = 1L;
 
+    /**
+     * Creates an exception with the given detail message.
+     *
+     * @param message The detail message.
+     */
     public WasmException(String message) {
         super(message);
     }
 
+    /**
+     * Creates an exception with the given detail message and cause.
+     *
+     * @param message The detail message.
+     * @param cause The underlying cause of the failure.
+     */
     public WasmException(String message, Throwable cause) {
         super(message, cause);
     }

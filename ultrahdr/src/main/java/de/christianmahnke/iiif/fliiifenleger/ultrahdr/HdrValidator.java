@@ -24,6 +24,10 @@ import java.util.List;
 @AutoService(Validator.class)
 public class HdrValidator implements Validator {
 
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    public HdrValidator() {
+    }
+
     @Override
     public String getName() {
         return "hdr";

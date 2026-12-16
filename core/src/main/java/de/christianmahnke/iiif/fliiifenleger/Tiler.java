@@ -22,17 +22,39 @@ import java.util.Map;
 import java.util.ServiceLoader;
 import java.util.concurrent.*;
 
+/**
+ * Generates IIIF Image API tiles and {@code info.json} documents for loaded
+ * image sources, optionally alongside a IIIF Presentation API manifest.
+ */
 public class Tiler {
 
+    /**
+     * The default tile size in pixels.
+     */
     public static final int DEFAULT_TILE_SIZE = 512;
+    /**
+     * The default IIIF Image API version.
+     */
     public static final ImageInfo.IIIFVersion DEFAULT_IIIF_VERSION = ImageInfo.IIIFVersion.V2;
 
     private static final Logger log = LoggerFactory.getLogger(Tiler.class);
 
+    /**
+     * Image sources discovered via {@link ServiceLoader}, keyed by {@link ImageSource#getName()}.
+     */
     public static final Map<String, ImageSource> SOURCE_REGISTRY = loadSources();
+    /**
+     * Tile sinks discovered via {@link ServiceLoader}, keyed by {@link TileSink#getName()}.
+     */
     public static final Map<String, TileSink> SINK_REGISTRY = loadSinks();
 
+    /**
+     * Default tile size in pixels for this instance.
+     */
     protected final int defaultTileSize;
+    /**
+     * Default IIIF Image API version for this instance.
+     */
     protected final ImageInfo.IIIFVersion defaultIiifVersion;
 
     /**
@@ -47,6 +69,11 @@ public class Tiler {
      */
     protected int tileWorkers = 0;
 
+    /**
+     * Loads all {@link ImageSource} implementations discovered via {@link ServiceLoader}.
+     *
+     * @return The sources keyed by {@link ImageSource#getName()}.
+     */
     protected static Map<String, ImageSource> loadSources() {
         Map<String, ImageSource> sources = new ConcurrentHashMap<>();
         ServiceLoader.load(ImageSource.class).forEach(source -> {
@@ -55,6 +82,11 @@ public class Tiler {
         return sources;
     }
 
+    /**
+     * Loads all {@link TileSink} implementations discovered via {@link ServiceLoader}.
+     *
+     * @return The sinks keyed by {@link TileSink#getName()}.
+     */
     protected static Map<String, TileSink> loadSinks() {
         Map<String, TileSink> sinks = new ConcurrentHashMap<>();
         ServiceLoader.load(TileSink.class).forEach(sink -> {
@@ -97,6 +129,8 @@ public class Tiler {
     }
 
     /**
+     * Returns the effective tile-generation worker count.
+     *
      * @return The effective tile-generation worker count.
      */
     public int getTileWorkers() {
@@ -153,6 +187,17 @@ public class Tiler {
         return manifestPath;
     }
 
+    /**
+     * Creates images using this tiler's default tile size and IIIF version.
+     *
+     * @param imageSource Source image (already loaded).
+     * @param files       Source file paths (first entry used for logging).
+     * @param outputDir   Output directory.
+     * @param identifier  Identifier prefix for {@code info.json}.
+     * @param zoomLevels  Number of zoom levels (0 = auto-calculate).
+     * @param tileSink    Tile sink used for rendering.
+     * @throws Exception if tile generation fails.
+     */
     public void createImages(
             ImageSource imageSource,
             List<Path> files,
@@ -175,6 +220,7 @@ public class Tiler {
      * @param tileSize Tile size in pixels.
      * @param version IIIF Image API version (V2 default, V3 opt-in).
      * @param sink Tile sink used for rendering.
+     * @throws Exception if tile generation fails.
      */
     public void createImages(
             ImageSource imageSource,
@@ -200,6 +246,17 @@ public class Tiler {
         System.out.printf("Converted %s to %s%n", files.get(0), imageOutput);
     }
 
+    /**
+     * Generates tiles and {@code info.json}, warning when the requested
+     * version differs from the {@link ImageInfo} version.
+     *
+     * @param imageInfo The image info used to generate tiles.
+     * @param outputDir The output directory for tiles and {@code info.json}.
+     * @param version   The requested IIIF Image API version.
+     * @param sink      Tile sink used for rendering.
+     * @return The output directory containing the tiles and {@code info.json}.
+     * @throws Exception if tile generation fails.
+     */
     public Path createImage(
             ImageInfo imageInfo,
             Path outputDir,
@@ -221,6 +278,12 @@ public class Tiler {
      * combinations (e.g. C2PA {@code trust-anchor} or custom-CA signing
      * with Image API 2, which has no place for namespaced properties) fail
      * fast without writing tiles.
+     *
+     * @param imageInfo The image info used to generate tiles.
+     * @param outputDir The output directory for tiles and {@code info.json}.
+     * @param sink      Tile sink used for rendering; may be {@code null}.
+     * @return The output directory containing the tiles and {@code info.json}.
+     * @throws Exception if tile generation fails.
      */
     public Path createImage(
             ImageInfo imageInfo,
@@ -355,6 +418,16 @@ public class Tiler {
         return json;
     }
 
+    /**
+     * Generates all full-image renditions and scaled tiles on a fixed worker
+     * pool, then waits for every task to complete.
+     *
+     * @param imageInfo The image info used to generate tiles.
+     * @param outputDir The output directory for the tiles.
+     * @param version   The IIIF Image API version.
+     * @param sink      Tile sink used for rendering.
+     * @throws Exception if tile generation fails.
+     */
     protected void generateTiles(ImageInfo imageInfo, Path outputDir, ImageInfo.IIIFVersion version, TileSink sink) throws Exception {
         //Path imageBaseDir = sink.getBasePath(outputDir, imageInfo);
         Path imageBaseDir = outputDir;
@@ -379,6 +452,18 @@ public class Tiler {
         }
     }
 
+    /**
+     * Submits one task per configured size, writing the full-image rendition
+     * plus a {@code full}/{@code max} alias when a size matches the primary
+     * image dimensions.
+     *
+     * @param imageInfo The image info used to generate tiles.
+     * @param imageDir  The output directory for the renditions.
+     * @param version   The IIIF Image API version.
+     * @param sink      Tile sink used for rendering.
+     * @param executor  The executor running the tasks.
+     * @param futures   Collector for the submitted tasks.
+     */
     protected void generateSizes(ImageInfo imageInfo, Path imageDir, ImageInfo.IIIFVersion version, TileSink sink, ExecutorService executor, List<Future<?>> futures) {
         for (ImageInfo.Size size : imageInfo.getSizes()) {
             futures.add(executor.submit(() -> {
@@ -423,6 +508,17 @@ public class Tiler {
         }
     }
 
+    /**
+     * Submits one task per tile for every scale factor, writing each tile to
+     * its IIIF region path.
+     *
+     * @param imageInfo The image info used to generate tiles.
+     * @param imageDir  The output directory for the tiles.
+     * @param version   The IIIF Image API version.
+     * @param sink      Tile sink used for rendering.
+     * @param executor  The executor running the tasks.
+     * @param futures   Collector for the submitted tasks.
+     */
     protected void generateScaleTiles(ImageInfo imageInfo, Path imageDir, ImageInfo.IIIFVersion version, TileSink sink, ExecutorService executor, List<Future<?>> futures) {
         for (int scale : imageInfo.getScaleFactors()) {
             double scaleLevelWidth = (double) imageInfo.getImage().getWidth() / scale;

@@ -55,6 +55,10 @@ public class UltraHdrImageSource implements ImageSource, HdrSource {
 
     private static final AtomicLong SEQUENCE = new AtomicLong();
 
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    public UltraHdrImageSource() {
+    }
+
     @Override
     public String getName() {
         return "ultrahdr";

@@ -21,11 +21,18 @@ import java.util.List;
  */
 public record ValidationResult(boolean valid, List<String> errors, ImageInfo.IIIFVersion detectedVersion) {
 
+    /**
+     * Creates a normalized result, replacing a {@code null} error list with
+     * an empty one and defensively copying the given list.
+     */
     public ValidationResult {
         errors = errors == null ? List.of() : List.copyOf(errors);
     }
 
     /**
+     * Creates a passing result.
+     *
+     * @param detectedVersion The detected IIIF Image API version; may be {@code null}.
      * @return A passing result.
      */
     public static ValidationResult ok(ImageInfo.IIIFVersion detectedVersion) {
@@ -33,6 +40,10 @@ public record ValidationResult(boolean valid, List<String> errors, ImageInfo.III
     }
 
     /**
+     * Creates a failing result.
+     *
+     * @param detectedVersion The detected IIIF Image API version; may be {@code null}.
+     * @param errors The error messages to report.
      * @return A failing result.
      */
     public static ValidationResult failures(ImageInfo.IIIFVersion detectedVersion, List<String> errors) {
@@ -40,6 +51,9 @@ public record ValidationResult(boolean valid, List<String> errors, ImageInfo.III
     }
 
     /**
+     * Creates a failing result without version information.
+     *
+     * @param errors The error messages to report.
      * @return A failing result without version information (for use by
      *         {@link Validator} implementations; the facade supplies the
      *         detected version when merging).

@@ -33,12 +33,16 @@ import java.util.Map;
 public interface Validator {
 
     /**
+     * Returns the unique name of this validator.
+     *
      * @return The unique name of this validator (e.g. {@code "core-context"},
      *         {@code "c2pa"}, {@code "hdr"}).
      */
     String getName();
 
     /**
+     * Returns a short human-readable description of this validator.
+     *
      * @return Short human-readable description of this validator (used by
      *         {@code info list-validators}).
      */

@@ -12,6 +12,10 @@ import de.christianmahnke.iiif.fliiifenleger.sink.ServiceExtension;
 @AutoService(ServiceExtension.class)
 public class C2paServiceExtension implements ServiceExtension {
 
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    public C2paServiceExtension() {
+    }
+
     @Override
     public String profileUri() {
         return C2paTileSink.C2PA_PROFILE_URI;

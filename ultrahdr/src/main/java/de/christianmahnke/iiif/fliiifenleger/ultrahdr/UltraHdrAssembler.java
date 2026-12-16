@@ -45,6 +45,9 @@ public class UltraHdrAssembler {
     private final GainMapCodec codec;
 
     /**
+     * Creates an assembler that splits and re-assembles tiles through the
+     * given codec.
+     *
      * @param codec The codec used to split/assemble UltraHDR tiles.  Not
      *              closed by this assembler (callers own the lifecycle).
      */
@@ -151,7 +154,14 @@ public class UltraHdrAssembler {
     private record GainMapTile(int x, int y, int w, int h, BufferedImage image) {
     }
 
-    /** Parsed {@code {x},{y},{w},{h}} region from a IIIF tile URL. */
+    /**
+     * Parsed {@code {x},{y},{w},{h}} region from a IIIF tile URL.
+     *
+     * @param x Region origin X in primary-image pixels.
+     * @param y Region origin Y in primary-image pixels.
+     * @param w Region width in primary-image pixels.
+     * @param h Region height in primary-image pixels.
+     */
     public record Region(int x, int y, int w, int h) {
     }
 

@@ -3,8 +3,6 @@
 package de.christianmahnke.iiif.fliiifenleger.source;
 
 import com.google.auto.service.AutoService;
-import lombok.NoArgsConstructor;
-
 import java.awt.color.ColorSpace;
 import java.awt.image.BufferedImage;
 import java.awt.image.ColorConvertOp;
@@ -16,13 +14,37 @@ import java.util.Map;
 
 import de.christianmahnke.iiif.fliiifenleger.OptionDescriptor;
 
+/**
+ * Manipulator {@link ImageSource} that applies a configurable image filter
+ * (grayscale, invert, posterize, threshold, sepia, blur) to the crops of the
+ * wrapped base source.
+ */
 @AutoService(ImageSource.class)
-@NoArgsConstructor
 public class FilterImageSource extends AbstractManipulatorImageSource {
     private static final String NAME = "filter";
+
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    public FilterImageSource() {
+    }
+
+    /**
+     * The filter to apply: none, grayscale, invert, posterize, threshold, sepia, or blur.
+     */
     protected String filterType = "none";
+
+    /**
+     * Luminance threshold (0-255) used by the threshold filter.
+     */
     protected int thresholdValue = 128; // Default for threshold filter
+
+    /**
+     * Number of color levels per channel used by the posterize filter.
+     */
     protected int posterizeLevels = 4; // Default for posterize filter
+
+    /**
+     * Kernel radius used by the blur filter (made odd internally).
+     */
     protected int blurRadius = 3; // Default for blur filter
 
     @Override
@@ -76,6 +98,13 @@ public class FilterImageSource extends AbstractManipulatorImageSource {
         return applyFilter(originalCrop);
     }
 
+    /**
+     * Applies the configured filter to the given image.
+     *
+     * @param original The image to filter; returned unchanged for the "none" filter.
+     * @return The filtered image, or {@code null} when the input is {@code null}.
+     * @throws IllegalArgumentException if the configured filter type is unknown.
+     */
     protected BufferedImage applyFilter(BufferedImage original) {
         if (original == null) return null;
 
@@ -99,6 +128,12 @@ public class FilterImageSource extends AbstractManipulatorImageSource {
         }
     }
 
+    /**
+     * Converts the image to 8-bit grayscale.
+     *
+     * @param original The image to convert.
+     * @return A new grayscale image.
+     */
     protected BufferedImage toGrayscale(BufferedImage original) {
         BufferedImage grayImage = new BufferedImage(original.getWidth(), original.getHeight(), BufferedImage.TYPE_BYTE_GRAY);
         ColorConvertOp op = new ColorConvertOp(original.getColorModel().getColorSpace(), grayImage.getColorModel().getColorSpace(), null);
@@ -106,12 +141,24 @@ public class FilterImageSource extends AbstractManipulatorImageSource {
         return grayImage;
     }
 
+    /**
+     * Inverts the colors of the image.
+     *
+     * @param original The image to invert.
+     * @return A new image with inverted colors.
+     */
     protected BufferedImage invertColors(BufferedImage original) {
         // Invert colors using RescaleOp
         RescaleOp op = new RescaleOp(-1.0f, 255f, null);
         return op.filter(original, null);
     }
 
+    /**
+     * Reduces the number of color levels per channel, quantizing each channel.
+     *
+     * @param original The image to posterize.
+     * @return A new posterized image, or the original when fewer than two levels are configured.
+     */
     protected BufferedImage posterize(BufferedImage original) {
         if (posterizeLevels <= 1) {
             return original; // No change or invalid level
@@ -138,6 +185,12 @@ public class FilterImageSource extends AbstractManipulatorImageSource {
         return posterizedImage;
     }
 
+    /**
+     * Converts the image to a black-and-white image using the configured luminance threshold.
+     *
+     * @param original The image to threshold.
+     * @return A new binary image.
+     */
     protected BufferedImage toThreshold(BufferedImage original) {
         BufferedImage thresholdImage = new BufferedImage(original.getWidth(), original.getHeight(), BufferedImage.TYPE_BYTE_BINARY);
         for (int y = 0; y < original.getHeight(); y++) {
@@ -159,6 +212,12 @@ public class FilterImageSource extends AbstractManipulatorImageSource {
         return thresholdImage;
     }
 
+    /**
+     * Applies a sepia tone to the image.
+     *
+     * @param original The image to convert.
+     * @return A new sepia-toned image.
+     */
     protected BufferedImage toSepia(BufferedImage original) {
         BufferedImage sepiaImage = new BufferedImage(original.getWidth(), original.getHeight(), original.getType());
 
@@ -186,6 +245,12 @@ public class FilterImageSource extends AbstractManipulatorImageSource {
         return sepiaImage;
     }
 
+    /**
+     * Blurs the image with a box kernel of the configured radius.
+     *
+     * @param original The image to blur.
+     * @return A new blurred image.
+     */
     protected BufferedImage blur(BufferedImage original) {
         // The radius must be odd for a symmetrical kernel
         int radius = (blurRadius % 2 == 0) ? blurRadius + 1 : blurRadius;

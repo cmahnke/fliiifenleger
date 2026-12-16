@@ -44,6 +44,10 @@ public abstract class WasmEngine implements Closeable {
 
     private static final Logger log = LoggerFactory.getLogger(WasmEngine.class);
 
+    /** Default constructor. */
+    protected WasmEngine() {
+    }
+
     /** System property selecting the engine: {@code auto}, {@code chicory}, or {@code graalvm}. */
     public static final String ENGINE_PROPERTY = "wasm.engine";
 
@@ -198,6 +202,7 @@ public abstract class WasmEngine implements Closeable {
      * selects serial execution.
      *
      * @param selection Engine selection as in {@link #create} (may be {@code null}).
+     * @return The effective lane count (at least 1).
      * @throws IllegalArgumentException if the property value is not a
      *         positive integer.
      */
@@ -261,6 +266,8 @@ public abstract class WasmEngine implements Closeable {
     // ── Contract ──────────────────────────────────────────────────────────────
 
     /**
+     * Returns the name of this engine's runtime.
+     *
      * @return The engine name ({@code chicory} or {@code graalvm}).
      */
     public abstract String name();
@@ -284,19 +291,46 @@ public abstract class WasmEngine implements Closeable {
      */
     public abstract void execExport(String name, long... args);
 
-    /** Read {@code length} bytes from linear memory at {@code address}. */
+    /**
+     * Read {@code length} bytes from linear memory at {@code address}.
+     *
+     * @param address WASM linear memory offset to read from.
+     * @param length Number of bytes to read.
+     * @return The bytes read from linear memory.
+     */
     public abstract byte[] readBytes(int address, int length);
 
-    /** Read a UTF-8 string of {@code length} bytes at {@code address}. */
+    /**
+     * Read a UTF-8 string of {@code length} bytes at {@code address}.
+     *
+     * @param address WASM linear memory offset to read from.
+     * @param length Number of bytes to read.
+     * @return The decoded UTF-8 string.
+     */
     public abstract String readString(int address, int length);
 
-    /** Read a 32-bit little-endian value at {@code address}. */
+    /**
+     * Read a 32-bit little-endian value at {@code address}.
+     *
+     * @param address WASM linear memory offset to read from.
+     * @return The unsigned 32-bit value as an {@code int}.
+     */
     public abstract int readU32(int address);
 
-    /** Write {@code data} into linear memory at {@code address}. */
+    /**
+     * Write {@code data} into linear memory at {@code address}.
+     *
+     * @param address WASM linear memory offset to write to.
+     * @param data The bytes to write.
+     */
     public abstract void writeBytes(int address, byte[] data);
 
-    /** Write a 32-bit little-endian value at {@code address}. */
+    /**
+     * Write a 32-bit little-endian value at {@code address}.
+     *
+     * @param address WASM linear memory offset to write to.
+     * @param value The value to write.
+     */
     public abstract void writeU32(int address, int value);
 
     // ── Module memory contract (wasm_alloc / wasm_free) ──────────────────────
@@ -326,6 +360,8 @@ public abstract class WasmEngine implements Closeable {
     }
 
     /**
+     * Reports whether this engine's runtime artifacts are present.
+     *
      * @return {@code true} if this engine's runtime artifacts are present on
      *         the classpath.
      */

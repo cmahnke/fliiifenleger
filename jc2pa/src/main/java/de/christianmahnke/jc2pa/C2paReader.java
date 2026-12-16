@@ -180,6 +180,7 @@ public class C2paReader implements Closeable {
      * Return the validation state of the manifest store as a string:
      * {@code "Valid"}, {@code "Invalid"}, or {@code "Trusted"}.
      *
+     * @return The validation state string.
      * @throws C2paException         on WASM error.
      * @throws IllegalStateException if this reader has been closed.
      */

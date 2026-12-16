@@ -190,6 +190,12 @@ public class C2paWasm extends WasmModule {
      * {@code reader_from_bytes(format_ptr, format_len, data_ptr, data_len,
      *                          err_ptr, err_len) -> i32}
      *
+     * @param formatPtr Pointer into WASM linear memory holding the format string.
+     * @param formatLen Byte length of the format string.
+     * @param dataPtr   Pointer into WASM linear memory holding the asset bytes.
+     * @param dataLen   Byte length of the asset bytes.
+     * @param errPtr    WASM address of the slot receiving the error message pointer on failure.
+     * @param errLen    WASM address of the slot receiving the error message length on failure.
      * @return Opaque reader handle, or {@code 0} on failure (check errPtr).
      */
     public int readerFromBytes(
@@ -206,6 +212,8 @@ public class C2paWasm extends WasmModule {
      * {@code reader_free(handle: i32)}
      *
      * <p>Free a reader handle.  Safe to call with {@code 0}.
+     *
+     * @param handle Reader handle.
      */
     public void readerFree(int handle) {
         if (handle != 0) {
@@ -229,6 +237,10 @@ public class C2paWasm extends WasmModule {
     /**
      * {@code reader_json(handle, out_len, err_ptr, err_len) -> *mut u8}
      *
+     * @param handle     Reader handle.
+     * @param outLenSlot WASM address of a {@code u32} slot; receives the byte length of the returned string.
+     * @param errPtr     WASM address of the slot receiving the error message pointer on failure.
+     * @param errLen     WASM address of the slot receiving the error message length on failure.
      * @return Pointer to JSON bytes (host must free), or {@code 0} on failure.
      */
     public int readerJson(
@@ -240,6 +252,10 @@ public class C2paWasm extends WasmModule {
      * {@code reader_active_manifest_json(handle, out_len, err_ptr, err_len)
      *         -> *mut u8}
      *
+     * @param handle     Reader handle.
+     * @param outLenSlot WASM address of a {@code u32} slot; receives the byte length of the returned string.
+     * @param errPtr     WASM address of the slot receiving the error message pointer on failure.
+     * @param errLen     WASM address of the slot receiving the error message length on failure.
      * @return Pointer to JSON bytes (host must free), or {@code 0} on failure.
      */
     public int readerActiveManifestJson(
@@ -252,6 +268,10 @@ public class C2paWasm extends WasmModule {
      * {@code reader_validation_results(handle, out_len, err_ptr, err_len)
      *         -> *mut u8}
      *
+     * @param handle     Reader handle.
+     * @param outLenSlot WASM address of a {@code u32} slot; receives the byte length of the returned string.
+     * @param errPtr     WASM address of the slot receiving the error message pointer on failure.
+     * @param errLen     WASM address of the slot receiving the error message length on failure.
      * @return Pointer to JSON bytes (host must free), or {@code 0} when the
      *         store has no validation results (check errPtr for real errors).
      */
@@ -264,6 +284,10 @@ public class C2paWasm extends WasmModule {
      * {@code reader_validation_state(handle, out_len, err_ptr, err_len)
      *         -> *mut u8}
      *
+     * @param handle     Reader handle.
+     * @param outLenSlot WASM address of a {@code u32} slot; receives the byte length of the returned string.
+     * @param errPtr     WASM address of the slot receiving the error message pointer on failure.
+     * @param errLen     WASM address of the slot receiving the error message length on failure.
      * @return Pointer to JSON bytes (host must free), or {@code 0} on failure.
      */
     public int readerValidationState(
@@ -276,6 +300,10 @@ public class C2paWasm extends WasmModule {
     /**
      * {@code builder_from_json(json_ptr, json_len, err_ptr, err_len) -> i32}
      *
+     * @param jsonPtr Pointer into WASM linear memory holding the manifest JSON.
+     * @param jsonLen Byte length of the manifest JSON.
+     * @param errPtr  WASM address of the slot receiving the error message pointer on failure.
+     * @param errLen  WASM address of the slot receiving the error message length on failure.
      * @return Opaque builder handle, or {@code 0} on failure (check errPtr).
      */
     public int builderFromJson(
@@ -288,6 +316,8 @@ public class C2paWasm extends WasmModule {
      * {@code builder_free(handle: i32)}
      *
      * <p>Free a builder handle.  Safe to call with {@code 0}.
+     *
+     * @param handle Builder handle.
      */
     public void builderFree(int handle) {
         if (handle != 0) {
@@ -299,6 +329,11 @@ public class C2paWasm extends WasmModule {
      * {@code builder_set_intent(builder_handle, intent_ptr, intent_len,
      *                           err_ptr, err_len) -> i32}
      *
+     * @param builderHandle Opaque builder handle.
+     * @param intentPtr     Pointer into WASM linear memory holding the intent JSON.
+     * @param intentLen     Byte length of the intent JSON.
+     * @param errPtr        WASM address of the slot receiving the error message pointer on failure.
+     * @param errLen        WASM address of the slot receiving the error message length on failure.
      * @return {@code 1} on success, {@code 0} on failure (check errPtr).
      */
     public int builderSetIntent(
@@ -314,6 +349,15 @@ public class C2paWasm extends WasmModule {
      *                              ingredient_json_len, format_ptr, format_len,
      *                              data_ptr, data_len, err_ptr, err_len) -> i32}
      *
+     * @param builderHandle      Opaque builder handle.
+     * @param ingredientJsonPtr  Pointer into WASM linear memory holding the ingredient JSON.
+     * @param ingredientJsonLen  Byte length of the ingredient JSON.
+     * @param formatPtr          Pointer into WASM linear memory holding the ingredient format string.
+     * @param formatLen          Byte length of the ingredient format string.
+     * @param dataPtr            Pointer into WASM linear memory holding the ingredient bytes.
+     * @param dataLen            Byte length of the ingredient bytes.
+     * @param errPtr             WASM address of the slot receiving the error message pointer on failure.
+     * @param errLen             WASM address of the slot receiving the error message length on failure.
      * @return {@code 1} on success, {@code 0} on failure (check errPtr).
      */
     public int builderAddIngredient(
@@ -343,6 +387,22 @@ public class C2paWasm extends WasmModule {
      * <p>Signs inside WASM using the PEM certificate chain and PEM private
      * key supplied by the host.
      *
+     * @param builderHandle Opaque builder handle.
+     * @param formatPtr     Pointer into WASM linear memory holding the asset format string.
+     * @param formatLen     Byte length of the asset format string.
+     * @param assetPtr      Pointer into WASM linear memory holding the asset bytes.
+     * @param assetLen      Byte length of the asset bytes.
+     * @param certPtr       Pointer into WASM linear memory holding the PEM certificate chain.
+     * @param certLen       Byte length of the PEM certificate chain.
+     * @param keyPtr        Pointer into WASM linear memory holding the PEM private key.
+     * @param keyLen        Byte length of the PEM private key.
+     * @param algPtr        Pointer into WASM linear memory holding the signing algorithm name.
+     * @param algLen        Byte length of the signing algorithm name.
+     * @param tsaPtr        Pointer into WASM linear memory holding the optional TSA URL.
+     * @param tsaLen        Byte length of the TSA URL, or {@code 0} if none was supplied.
+     * @param outLenSlot    WASM address of a {@code u32} slot; receives the byte length of the signed asset.
+     * @param errPtr        WASM address of the slot receiving the error message pointer on failure.
+     * @param errLen        WASM address of the slot receiving the error message length on failure.
      * @return Pointer to signed asset bytes (host must free), or {@code 0}
      *         on failure.  On success the builder handle is consumed.
      */
@@ -378,6 +438,16 @@ public class C2paWasm extends WasmModule {
      * <p>Signs inside WASM using an ephemeral self-signed certificate chain.
      * Intended for tests and demos only.
      *
+     * @param builderHandle Opaque builder handle.
+     * @param formatPtr     Pointer into WASM linear memory holding the asset format string.
+     * @param formatLen     Byte length of the asset format string.
+     * @param assetPtr      Pointer into WASM linear memory holding the asset bytes.
+     * @param assetLen      Byte length of the asset bytes.
+     * @param certNamePtr   Pointer into WASM linear memory holding the certificate name.
+     * @param certNameLen   Byte length of the certificate name.
+     * @param outLenSlot    WASM address of a {@code u32} slot; receives the byte length of the signed asset.
+     * @param errPtr        WASM address of the slot receiving the error message pointer on failure.
+     * @param errLen        WASM address of the slot receiving the error message length on failure.
      * @return Pointer to signed asset bytes (host must free), or {@code 0}
      *         on failure.  On success the builder handle is consumed.
      */

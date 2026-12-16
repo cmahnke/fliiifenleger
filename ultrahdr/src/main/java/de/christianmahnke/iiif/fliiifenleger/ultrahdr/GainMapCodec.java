@@ -252,6 +252,8 @@ public final class GainMapCodec implements AutoCloseable {
     }
 
     /**
+     * Returns the ultrahdr codec version reported by the WASM module.
+     *
      * @return The ultrahdr codec version embedded in the WASM module.
      * @throws UltraHdrException     on WASM error.
      * @throws IllegalStateException if this codec has been closed.

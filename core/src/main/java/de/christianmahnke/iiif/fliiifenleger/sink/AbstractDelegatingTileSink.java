@@ -23,6 +23,11 @@ import java.util.Map;
  */
 public abstract class AbstractDelegatingTileSink extends AbstractTileSink {
 
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    protected AbstractDelegatingTileSink() {
+    }
+
+    /** Name of the delegate sink to resolve from {@link Tiler#SINK_REGISTRY}. */
     protected String delegateName = "default";
     /** WASM engine selection string ({@code auto}/{@code chicory}/{@code graalvm}) or {@code null}. */
     protected String engine       = null;
@@ -76,6 +81,8 @@ public abstract class AbstractDelegatingTileSink extends AbstractTileSink {
     /**
      * Returns the delegate sink, resolving it from {@link Tiler#SINK_REGISTRY}
      * on first use (lazy so tests can inject one).
+     *
+     * @return The delegate sink; never {@code null} once resolution succeeds.
      */
     protected TileSink delegate() {
         if (delegate == null) {
@@ -110,6 +117,10 @@ public abstract class AbstractDelegatingTileSink extends AbstractTileSink {
      * Returns the delegate sink's extension so stacked sinks (e.g. C2PA over
      * UltraHDR) advertise both capabilities. Empty when the delegate is the
      * plain default sink.
+     *
+     * @param version The IIIF Image API version being generated.
+     * @return The delegate's extension fragment; empty when no delegate
+     *         extension applies or it cannot be resolved.
      */
     protected InfoExtension delegateExtension(ImageInfo.IIIFVersion version) {
         try {

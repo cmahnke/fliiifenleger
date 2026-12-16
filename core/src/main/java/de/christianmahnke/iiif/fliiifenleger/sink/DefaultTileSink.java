@@ -4,7 +4,6 @@
 package de.christianmahnke.iiif.fliiifenleger.sink;
 
 import com.google.auto.service.AutoService;
-import lombok.NoArgsConstructor;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -15,9 +14,21 @@ import java.io.IOException;
 import java.io.OutputStream;
 import java.util.Map;
 
+/**
+ * Default {@link TileSink} writing tiles with {@link ImageIO} in the
+ * configurable image format (see {@link AbstractTileSink}).
+ *
+ * <p>Tile images with transparency are flattened onto a white background
+ * for formats that do not support alpha (e.g. JPEG); PNG tiles are saved
+ * as-is. Per-tile metadata is accepted but not written to the output.
+ */
 @AutoService(TileSink.class)
-@NoArgsConstructor
 public class DefaultTileSink extends AbstractTileSink {
+
+    /** Default constructor (used by ServiceLoader / reflective instantiation). */
+    public DefaultTileSink() {
+    }
+
     private static final Logger log = LoggerFactory.getLogger(DefaultTileSink.class);
 
     @Override

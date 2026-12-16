@@ -20,6 +20,9 @@ package de.christianmahnke.iiif.fliiifenleger.source;
 public interface HdrSource {
 
     /**
+     * Returns the full HDR frame of the source image, or {@code null} when
+     * the source currently offers no HDR content.
+     *
      * @return The full HDR frame ({@link HdrFrame}) of the source image.
      * @throws ImageSourceException if the HDR content cannot be provided.
      */

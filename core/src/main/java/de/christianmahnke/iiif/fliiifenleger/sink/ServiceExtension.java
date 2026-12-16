@@ -25,12 +25,16 @@ import java.util.Map;
 public interface ServiceExtension {
 
     /**
+     * Returns the profile URI of this extension.
+     *
      * @return The service {@code profile} URI identifying this extension,
      *         e.g. {@code https://christianmahnke.de/iiif/c2pa/}.
      */
     String profileUri();
 
     /**
+     * Returns the JSON-LD context URI of this extension.
+     *
      * @return The JSON-LD context URI that must accompany the service entry
      *         in a V3 {@code @context} array, e.g.
      *         {@code https://christianmahnke.de/iiif/c2pa/context.json}.
@@ -38,6 +42,8 @@ public interface ServiceExtension {
     String contextUri();
 
     /**
+     * Returns the classpath resource path of this extension's schema fragment.
+     *
      * @return Classpath resource path of the JSON Schema fragment for this
      *         extension, loaded through the implementation class, e.g.
      *         {@code "/schema/c2pa-service.json"}.
