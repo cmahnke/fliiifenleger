@@ -17,9 +17,11 @@ RUN rustup target add wasm32-wasip1 && \
     cd /rust-ultrahdr && \
     cargo build --target wasm32-wasip1 --release
 
-# Stage 2: build the Java modules with Maven.  The WASM module compiled in
-# stage 1 is copied into the jc2pa resources so the Maven build uses the
-# prebuilt artifact (skip-rust path) instead of invoking cargo itself.
+# Stage 2: build the Java modules with Maven.  The WASM modules compiled in
+# stage 1 are copied into the jc2pa/ultrahdr resources so the Maven build uses
+# the prebuilt artifacts (skip-rust path) instead of invoking cargo itself.
+# NB: no `clean` goal below — `mvn clean` now purges all generated output
+# (including these staged .wasm copies, which have no cargo to rebuild them).
 FROM maven:3-eclipse-temurin-27-alpine AS builder
 
 WORKDIR /app

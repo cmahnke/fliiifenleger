@@ -224,23 +224,6 @@
                         </configuration>
                     </execution>
 
-                    <!-- 3d. cargo clean → runs on every mvn clean -->
-                    <execution>
-                        <id>cargo-clean</id>
-                        <phase>clean</phase>
-                        <goals>
-                            <goal>exec</goal>
-                        </goals>
-                        <configuration>
-                            <executable>${cargo.path}</executable>
-                            <workingDirectory>${rust.crate.dir}</workingDirectory>
-                            <arguments>
-                                <argument>clean</argument>
-                            </arguments>
-                            <skip>${maven.cargo.skip}</skip>
-                        </configuration>
-                    </execution>
-
                 </executions>
             </plugin>
 
@@ -373,7 +356,9 @@
                 </executions>
             </plugin>
 
-            <!-- 9 ── clean: remove copied .wasm from resources -->
+            <!-- 9 ── clean: remove copied .wasm from resources + Rust build output.
+                 Pure file deletion (no cargo exec) so `mvn clean` always works,
+                 with or without a cargo toolchain on PATH. -->
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>
                 <artifactId>maven-clean-plugin</artifactId>
@@ -385,6 +370,9 @@
                             <includes>
                                 <include>*.wasm</include>
                             </includes>
+                        </fileset>
+                        <fileset>
+                            <directory>${rust.crate.dir}/target</directory>
                         </fileset>
                     </filesets>
                 </configuration>

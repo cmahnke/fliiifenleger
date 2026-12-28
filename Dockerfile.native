@@ -68,7 +68,8 @@ COPY jxl-wasm ./jxl-wasm
 
 # Use the prebuilt WASM artifacts (skip-rust path) instead of invoking
 # cargo inside the Maven build. NB: no `clean` goal below — `mvn clean`
-# would delete these copies before the build runs.
+# now purges all generated output (including these staged .wasm copies,
+# which have no cargo to rebuild them).
 COPY --from=rust-builder /rust-jc2pa/target/wasm32-wasip1/release/c2pa_wasm.wasm \
      jc2pa/src/main/resources/wasm/c2pa_wasm.wasm
 COPY --from=rust-builder /rust-ultrahdr/target/wasm32-wasip1/release/ultrahdr_wasm.wasm \

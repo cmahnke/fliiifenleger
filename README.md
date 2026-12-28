@@ -107,8 +107,9 @@ The use of `java.util.ServiceLoader` (via `@AutoService`) allows for the dynamic
     ```
 
     **Useful properties and profiles:**
+    * `mvn clean` removes all generated output — every module's `target/`, the staged `.wasm` files in `src/main/resources/wasm/`, the Rust crates' `src/main/rust/target/`, and the CLI's `dependency-reduced-pom.xml` — by plain file deletion, so it always works, with or without cargo on the `PATH`. The next cargo-enabled build then recompiles the WASM codecs from scratch.
     * `-DskipTests` — skip the test suite.
-    * `-Dmaven.cargo.skip=true` — do not rebuild the WASM modules (requires previously built `c2pa_wasm.wasm` / `ultrahdr_wasm.wasm` files in the respective `src/main/resources/wasm/` directories; the binaries are build artifacts and not part of the repo).
+    * `-Dmaven.cargo.skip=true` — do not rebuild the WASM modules (requires previously built `c2pa_wasm.wasm` / `ultrahdr_wasm.wasm` files in the respective `src/main/resources/wasm/` directories; the binaries are build artifacts and not part of the repo). Note: with cargo skipped there is nothing to rebuild from after a `clean`, so iterate with plain `package` (no `clean`); build the `.wasm` files once with cargo enabled first.
     * `-Dmaven.rustup.skip=true` — also skip the rustup target check.
     * `-Dcargo.path` / `-Drustup.path` — override the cargo/rustup binaries (toolchains not on the `PATH`).
     * Maven profiles: `dev` (debug WASM build), `ci` (Rust tests and clippy), `skip-rust` (skip the Rust build, same requirement as `maven.cargo.skip`) — all in the `jc2pa` module.
@@ -148,7 +149,7 @@ first looks at the toolchain:
 
 If `cli/target/fliiifenleger-cli.jar` is missing (or `--rebuild` is given)
 the wrapper runs `mvn package -DskipTests` — deliberately without `clean`,
-so the WASM codecs are not recompiled on every invocation — and then
+which would force a full WASM rebuild on every invocation — and then
 executes the CLI with `--enable-native-access=ALL-UNNAMED` (required for
 the JXL imageio plugin's FFM usage, and by the `jxl` source). Everything
 except `init`, `cert`, the sink shortcut subcommands (`default`,

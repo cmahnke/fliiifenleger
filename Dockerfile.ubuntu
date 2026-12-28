@@ -32,9 +32,9 @@ COPY wasm-runtime ./wasm-runtime
 
 # The WASM modules compiled in stage 1 are copied into the resources so the
 # Maven build uses the prebuilt artifacts (skip-rust path) instead of
-# invoking cargo itself.  NB: no `clean` goal below — `mvn clean` would
-# delete these copies before the build runs (same reason the Alpine
-# Dockerfile runs `package`).
+# invoking cargo itself.  NB: no `clean` goal below — `mvn clean` now purges
+# all generated output (including these staged .wasm copies, which have no
+# cargo to rebuild them).
 COPY --from=rust-builder /rust-jc2pa/target/wasm32-wasip1/release/c2pa_wasm.wasm \
      jc2pa/src/main/resources/wasm/c2pa_wasm.wasm
 COPY --from=rust-builder /rust-ultrahdr/target/wasm32-wasip1/release/ultrahdr_wasm.wasm \
